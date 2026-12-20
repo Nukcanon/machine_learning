@@ -12,7 +12,7 @@ const FIRMWARE = new URL('../firmware/', import.meta.url);
 const BOARDS = [
   { key: 'car', name: 'ESP32', text: '모터 제어', file: 'ESP32_rc_car_by_serial_firmware.bin', after: '' },
   { key: 'web', name: 'ESP32-CAM · 웹용', text: '웹 스튜디오 실습과 자율주행', file: 'ESP32_video_streaming_by_web_firmware.bin', after: ' 처음이면 와이파이를 연결하세요.' },
-  { key: 'self', name: 'ESP32-CAM · 단독 주행용', text: '학습한 모델을 넣어 PC 없이 주행', file: 'ESP32_self_driving_firmware.bin', after: ' 렌즈를 가렸다 떼면 출발합니다.' },
+  { key: 'self', name: 'ESP32-CAM · 단독 주행용', text: '학습한 모델을 넣어 PC 없이 주행', file: 'ESP32_self_driving_firmware.bin', after: ' 렌즈를 1초 넘게 가렸다 떼면 출발합니다.' },
 ];
 const CHIPS = { 0x1A86: 'CH340', 0x10C4: 'CP210x', 0x0403: 'FTDI', 0x303A: 'ESP32' };
 const FILTERS = Object.keys(CHIPS).map((id) => ({ usbVendorId: Number(id) }));
