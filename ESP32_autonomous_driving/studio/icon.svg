@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#157A60"/><stop offset="1" stop-color="#0C5745"/></linearGradient><clipPath id="c"><rect x="2" y="2" width="252" height="252" rx="58"/></clipPath></defs>
+<g clip-path="url(#c)"><path fill="url(#g)" d="M0 0h256v256H0z"/><path fill="#0B4A3B" d="M118 32h20l112 224H6z"/><path fill="#5FE3B8" d="m118 32-5 0L-10 256H6zM138 32h5l123 224h-16z"/>
+<g fill="#12302A"><rect x="60" y="172" width="30" height="42" rx="10"/><rect x="166" y="172" width="30" height="42" rx="10"/></g>
+<path fill="#fff" stroke="#fff" stroke-width="28" stroke-linejoin="round" d="m94 86h68l22 48H72z"/><rect x="44" y="124" width="168" height="74" rx="24" fill="#fff"/>
+<path fill="#12302A" stroke="#12302A" stroke-width="10" stroke-linejoin="round" d="M99 95h58l11 23H88z"/><g fill="#F5C45A"><rect x="60" y="144" width="28" height="14" rx="7"/><rect x="168" y="144" width="28" height="14" rx="7"/></g>
+<circle cx="128" cy="152" r="40" fill="#fff"/><circle cx="128" cy="152" r="33" fill="#12302A"/><circle cx="128" cy="152" r="21" fill="#5FE3B8"/><circle cx="128" cy="152" r="13" fill="#12302A"/><circle cx="135" cy="144" r="5" fill="#fff"/></g></svg>

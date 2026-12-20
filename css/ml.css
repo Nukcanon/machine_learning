@@ -45,6 +45,17 @@
 .down.sub { color: #0066cc; background: #fff; }
 .down.sub:hover { color: #0066cc; background: #f2f8fe; }
 
+.ways { display: grid; gap: 12px; margin-top: 12px; }
+.way { display: flex; flex-direction: column; padding: 18px 18px 16px; border: 1px solid #d3e6f8; border-radius: 14px; background: #f8fbff; }
+.ml-card .way h3 { margin: 0 0 4px; padding: 0; border: 0; color: #172033; }
+.ml-card .way p { margin: 0 0 12px; font-size: .93rem; }
+.way dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 16px; font-size: .88rem; line-height: 1.55; }
+.way dt { color: #64748b; }
+.way dd { margin: 0; }
+.way .down { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: auto; padding: 15px 22px; border: 0; border-radius: 12px; font-weight: 800; }
+.way .use-now { background: #237c71; }
+.way .use-now:hover { background: #196358; }
+
 .ml-card details { margin-top: 14px; }
 .ml-card summary { padding: 11px 14px; border: 1px solid #e7edf4; border-radius: 12px; background: #f4f7fb; font-size: .92rem; font-weight: 700; cursor: pointer; }
 .ml-card details img { display: block; margin: 16px auto 0; }
@@ -55,7 +66,7 @@
 .ml-hero, .ml-card, .doc-page .ml-card .wiring-table th, .doc-page .ml-card .wiring-table td { word-break: keep-all; overflow-wrap: anywhere; }
 
 @media (min-width: 560px) {
-  .ml-card .link-list.two { grid-template-columns: 1fr 1fr; }
+  .ml-card .link-list.two, .ways { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 720px) {
