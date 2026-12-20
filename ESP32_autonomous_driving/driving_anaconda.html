@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>아나콘다 · 방향만 | Nukcanon</title>
+    <title>아나콘다: 방향 학습 | Nukcanon</title>
     <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
     <link rel="stylesheet" href="../css/ml.css?v=1">
 </head>
@@ -23,9 +23,9 @@
     </header>
 
     <main class="ml-main">
-        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">ESP32 자율주행</a> <span>›</span> <b>아나콘다 · 방향만</b></nav>
+        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">AI 자율주행 자동차</a> <span>›</span> <b>아나콘다: 방향 학습</b></nav>
         <header class="ml-hero">
-            <h1>아나콘다 · 방향만</h1>
+            <h1>아나콘다: 방향 학습</h1>
             <p>가상환경을 만들고, 주피터 노트북을 순서대로 받아서 실습합니다.</p>
         </header>
 
@@ -60,14 +60,14 @@
                 <li>
                     <strong>주행 데이터 수집</strong>
                     <p>직접 운전하며 학습용 사진을 모읍니다. N 키를 누르면 새 폴더에 저장합니다.</p>
-                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_keyboard_data_collection.ipynb" download>노트북 받기</a></div>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_keyboard_data_collection.ipynb" download>키보드</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_joystick_data_collection.ipynb" download>조이스틱</a></div>
                 </li>
             </ol>
         </section>
 
         <section class="ml-card">
             <h2>3. 학습 방식 고르기</h2>
-            <p>모은 사진으로 아래 세 가지 중 하나를 골라 합니다. 위에서부터 쉬운 순서입니다.</p>
+            <p>모은 사진으로 아래 네 가지 중 하나를 골라 합니다. 위에서부터 쉬운 순서입니다.</p>
 
             <h3>티처블 머신</h3>
             <p>구글 <a href="https://teachablemachine.withgoogle.com/train/image">티처블 머신</a>에서 사진을 학습하고 <code>keras_model.h5</code>를 받아서 씁니다.</p>
@@ -101,6 +101,21 @@
                     <strong>자율주행</strong>
                     <p>멀티스레드판은 영상 받기와 판단을 동시에 해서 반응이 빠릅니다.</p>
                     <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_cnn.ipynb" download>기본</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_thread_cnn.ipynb" download>멀티스레드</a></div>
+                </li>
+            </ol>
+
+            <h3>MobileNetV2 전이 학습</h3>
+            <p>작고 빠른 모델을 가져와 우리 트랙에 맞게 다시 학습합니다.</p>
+            <ol class="work-list">
+                <li>
+                    <strong>학습</strong>
+                    <p>사진을 학습해 <code>model_MN.h5</code>를 만듭니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/MobileNetV2_training.ipynb" download>노트북 받기</a></div>
+                </li>
+                <li>
+                    <strong>자율주행</strong>
+                    <p>멀티스레드판은 영상 받기와 판단을 동시에 해서 반응이 빠릅니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_MN.ipynb" download>기본</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_thread_MN.ipynb" download>멀티스레드</a></div>
                 </li>
             </ol>
 

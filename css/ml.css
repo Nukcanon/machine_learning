@@ -50,6 +50,8 @@
 .doc-page .ml-card .wiring-table { margin: 10px 0 0 !important; font-size: .9rem; }
 .table-wrap { overflow-x: auto; }
 
+.ml-hero, .ml-card, .doc-page .ml-card .wiring-table th, .doc-page .ml-card .wiring-table td { word-break: keep-all; overflow-wrap: anywhere; }
+
 @media (min-width: 560px) {
   .ml-card .link-list.two { grid-template-columns: 1fr 1fr; }
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>실행 묶음 · 속도와 방향 | Nukcanon</title>
+    <title>AI 자율주행 스튜디오: 속도·방향 학습 | Nukcanon</title>
     <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
     <link rel="stylesheet" href="../css/ml.css?v=1">
 </head>
@@ -23,23 +23,23 @@
     </header>
 
     <main class="ml-main">
-        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">ESP32 자율주행</a> <span>›</span> <b>실행 묶음 · 속도와 방향</b></nav>
+        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">AI 자율주행 자동차</a> <span>›</span> <b>AI 자율주행 스튜디오: 속도·방향 학습</b></nav>
         <header class="ml-hero">
-            <h1>실행 묶음 · 속도와 방향</h1>
+            <h1>AI 자율주행 스튜디오: 속도·방향 학습</h1>
             <p>전진·좌회전·우회전 중 하나를 고르는 대신, 얼마나 빨리 가고 얼마나 꺾을지를 숫자로 배웁니다.</p>
         </header>
 
         <p class="before">시작하기 전에 <a href="ESP32_autonomous_driving.html">자동차 준비</a>를 먼저 끝내세요.</p>
 
         <section class="ml-card">
-            <h2>방향만 배울 때와 다른 점</h2>
+            <h2>방향 학습과 다른 점</h2>
             <div class="table-wrap">
             <table class="wiring-table">
-                <thead><tr><th></th><th>방향만</th><th>속도와 방향</th></tr></thead>
+                <thead><tr><th></th><th>방향 학습</th><th>속도·방향 학습</th></tr></thead>
                 <tbody>
                     <tr><td>문제 종류</td><td>분류</td><td>회귀</td></tr>
                     <tr><td>모델의 답</td><td>방향마다의 확률</td><td>꺾는 정도(-1~1), 속도(0~1)</td></tr>
-                    <tr><td>손실 함수</td><td>크로스엔트로피</td><td>평균제곱오차(MSE)</td></tr>
+                    <tr><td>손실 함수</td><td>크로스<wbr>엔트로피</td><td>평균제곱오차(MSE)</td></tr>
                     <tr><td>움직임</td><td>정해 둔 속도로 방향만 바꿈</td><td>길이 굽은 만큼 꺾고 속도도 조절</td></tr>
                 </tbody>
             </table>
@@ -56,20 +56,20 @@
         </section>
 
         <section class="ml-card">
-            <h2>2. 실행 묶음 설치하기</h2>
-            <p>방향만 배울 때와 같은 프로그램입니다. 이미 0.2.0을 설치했다면 다시 받지 않아도 됩니다.</p>
+            <h2>2. 스튜디오 설치하기</h2>
+            <p>방향 학습과 같은 프로그램입니다. 이미 0.2.0을 설치했다면 다시 받지 않아도 됩니다.</p>
             <div class="downs">
-                <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/esp32-driving-v0.2.0/ESP32_AI_Driving_Setup.exe">설치 파일 (약 310 MB)</a>
-                <a class="down sub" href="https://github.com/Nukcanon/machine_learning/releases/download/esp32-driving-v0.2.0/ESP32_AI_Driving.zip">압축 파일 (약 485 MB)</a>
+                <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.0/AI_Driving_Studio_Setup.exe">설치 파일 (약 310 MB)</a>
+                <a class="down sub" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.0/AI_Driving_Studio.zip">압축 파일 (약 485 MB)</a>
             </div>
-            <p class="note">설치 방법은 <a href="driving_bundle.html">실행 묶음 · 방향만</a> 페이지에 있습니다.</p>
+            <p class="note">설치 방법은 <a href="driving_bundle.html">AI 자율주행 스튜디오: 방향 학습</a> 페이지에 있습니다.</p>
         </section>
 
         <section class="ml-card">
             <h2>3. 차례로 실습하기</h2>
-            <p>바탕 화면의 「자율주행 실습」을 열고, 왼쪽 목록에서 「속도·방향」 묶음에 있는 실습을 고릅니다.</p>
+            <p>바탕 화면의 「AI 자율주행 스튜디오」를 열고, 왼쪽 목록에서 「속도·방향」 묶음에 있는 실습을 고릅니다.</p>
             <ol class="work-list">
-                <li><strong>조종하기 › 조이스틱으로 부드럽게 조종</strong><p>민 만큼 빨라지고 기울인 만큼 꺾이는지 확인합니다. 반대로 움직이면 「조이스틱 방향」에서 뒤집거나 돌립니다.</p></li>
+                <li><strong>조종하기 › 조이스틱으로 속도·방향 조종</strong><p>민 만큼 빨라지고 기울인 만큼 꺾이는지 확인합니다. 반대로 움직이면 「조이스틱 방향」에서 뒤집거나 돌립니다.</p></li>
                 <li><strong>사진 모으기 › 속도·방향 사진 모으기</strong><p>길을 따라 운전하면 사진마다 속도와 꺾는 정도를 함께 저장합니다.</p></li>
                 <li><strong>학습하기 › 속도·방향 CNN 학습</strong><p>사진을 보고 두 숫자를 맞히도록 학습합니다.</p></li>
                 <li><strong>자율주행 › 속도·방향 주행</strong><p>잘 되면 「속도·방향 스레드 주행」도 해 보고 반응 속도를 비교합니다.</p></li>

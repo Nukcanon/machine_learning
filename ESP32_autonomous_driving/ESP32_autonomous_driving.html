@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ESP32 자율주행 자동차 | Nukcanon</title>
+    <title>AI 자율주행 자동차 만들기 | Nukcanon</title>
     <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
     <link rel="stylesheet" href="../css/ml.css?v=1">
 </head>
@@ -23,9 +23,9 @@
     </header>
 
     <main class="ml-main">
-        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <b>ESP32 자율주행</b></nav>
+        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <b>AI 자율주행 자동차</b></nav>
         <header class="ml-hero">
-            <h1>ESP32 자율주행 자동차</h1>
+            <h1>AI 자율주행 자동차 만들기</h1>
             <p>카메라가 본 길을 AI가 판단해 스스로 달리는 자동차를 만듭니다.</p>
         </header>
 
@@ -108,18 +108,18 @@
 
         <section class="ml-card">
             <h2>2. 실습 방법 고르기</h2>
-            <p>실행 묶음과 아나콘다는 배우는 내용이 같습니다. 처음이라면 <b>실행 묶음 · 방향만</b>이 가장 간단합니다.</p>
-            <h3>방향만 배우기 <small>기본</small></h3>
+            <p>AI 자율주행 스튜디오는 설치만 하면 바로 쓰는 프로그램이고, 아나콘다는 가상환경을 직접 만드는 방법입니다. 배우는 내용은 같습니다. 처음이라면 <b>AI 자율주행 스튜디오: 방향 학습</b>부터 시작하세요.</p>
+            <h3>방향 학습 <small>기본</small></h3>
             <p>전진·좌회전·우회전 중 하나를 고르도록 학습합니다.</p>
             <ul class="link-list two">
-                <li><a class="menu-link" href="driving_bundle.html"><span><strong>실행 묶음 · 방향만</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
-                <li><a class="menu-link" href="driving_anaconda.html"><span><strong>아나콘다 · 방향만</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
+                <li><a class="menu-link" href="driving_bundle.html"><span><strong>AI 자율주행 스튜디오: 방향 학습</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
+                <li><a class="menu-link" href="driving_anaconda.html"><span><strong>아나콘다: 방향 학습</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
             </ul>
-            <h3>속도와 방향 배우기 <small>심화</small></h3>
+            <h3>속도·방향 학습 <small>심화</small></h3>
             <p>조이스틱으로 운전한 속도와 꺾는 정도를 숫자로 학습합니다.</p>
             <ul class="link-list two">
-                <li><a class="menu-link" href="driving_bundle_speed.html"><span><strong>실행 묶음 · 속도와 방향</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
-                <li><a class="menu-link" href="driving_anaconda_speed.html"><span><strong>아나콘다 · 속도와 방향</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
+                <li><a class="menu-link" href="driving_bundle_speed.html"><span><strong>AI 자율주행 스튜디오: 속도·방향 학습</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
+                <li><a class="menu-link" href="driving_anaconda_speed.html"><span><strong>아나콘다: 속도·방향 학습</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
             </ul>
         </section>
 
@@ -129,9 +129,10 @@
             <table class="wiring-table">
                 <thead><tr><th>방식</th><th>학습하는 곳</th><th>모델이 정하는 것</th><th>손실 함수</th></tr></thead>
                 <tbody>
-                    <tr><td>티처블 머신</td><td>구글 웹사이트</td><td>방향 하나</td><td>크로스엔트로피</td></tr>
-                    <tr><td>CNN</td><td>내 컴퓨터</td><td>방향 하나</td><td>크로스엔트로피</td></tr>
-                    <tr><td>EfficientNetB0 전이 학습</td><td>내 컴퓨터</td><td>방향 하나</td><td>크로스엔트로피</td></tr>
+                    <tr><td>티처블 머신</td><td>구글 웹사이트</td><td>방향 하나</td><td>크로스<wbr>엔트로피</td></tr>
+                    <tr><td>CNN</td><td>내 컴퓨터</td><td>방향 하나</td><td>크로스<wbr>엔트로피</td></tr>
+                    <tr><td>MobileNetV2 전이 학습</td><td>내 컴퓨터</td><td>방향 하나</td><td>크로스<wbr>엔트로피</td></tr>
+                    <tr><td>EfficientNetB0 전이 학습</td><td>내 컴퓨터</td><td>방향 하나</td><td>크로스<wbr>엔트로피</td></tr>
                     <tr><td>속도·방향 CNN</td><td>내 컴퓨터</td><td>속도와 꺾는 정도(숫자)</td><td>평균제곱오차(MSE)</td></tr>
                 </tbody>
             </table>
