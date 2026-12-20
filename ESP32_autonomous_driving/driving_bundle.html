@@ -26,7 +26,7 @@
         <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">AI 자율주행 자동차</a> <span>›</span> <b>AI 자율주행 스튜디오: 방향 학습</b></nav>
         <header class="ml-hero">
             <h1>AI 자율주행 스튜디오: 방향 학습</h1>
-            <p>파이썬, AI 라이브러리, 노트북 편집기가 모두 들어 있습니다. 설치하면 바로 시작하고, 코드도 보고 고칠 수 있습니다.</p>
+            <p>파이썬, AI 라이브러리, 코드 편집기가 모두 들어 있습니다. 설치하면 바로 시작하고, 코드를 보고 고칠 수도 있습니다.</p>
         </header>
 
         <p class="before">시작하기 전에 <a href="ESP32_autonomous_driving.html">자동차 준비</a>를 먼저 끝내세요.</p>
@@ -34,18 +34,17 @@
         <section class="ml-card">
             <h2>받기</h2>
             <div class="downs">
-                <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.0/AI_Driving_Studio_Setup.exe">설치 파일 (약 310 MB)</a>
-                <a class="down sub" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.0/AI_Driving_Studio.zip">압축 파일 (약 485 MB)</a>
+                <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.1/AI_Driving_Studio_Setup.exe">AI 자율주행 스튜디오 설치 파일<small>Windows 10·11 64비트 · 약 310 MB</small></a>
             </div>
-            <p class="note">Windows 10·11(64비트), 빈 공간 2 GB가 필요합니다. 설치가 막힌 PC에서는 압축 파일을 풀고 <b>start.bat</b>을 실행하세요.</p>
+            <p class="note">설치가 막힌 PC라면 <a href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.1/AI_Driving_Studio.zip">압축 파일(약 485 MB)</a>을 받아 풀고 <b>start.bat</b>을 실행하세요. 빈 공간 2 GB가 필요합니다.</p>
         </section>
 
         <section class="ml-card">
             <h2>시작하기</h2>
             <ol class="work-list">
                 <li><strong>설치 파일을 실행합니다</strong><p>관리자 권한은 필요 없습니다. 'Windows의 PC 보호' 창이 나오면 <b>추가 정보 → 실행</b>을 누릅니다.</p></li>
-                <li><strong>바탕 화면의 「AI 자율주행 스튜디오」를 엽니다</strong><p>왼쪽 목록을 위에서부터 차례로 합니다.</p></li>
-                <li><strong>실습을 고르고 「노트북 열기」를 누릅니다</strong><p>브라우저에 코드가 열립니다. 실행하면 조종·학습 창이 나오고, 설정은 실행하는 동안에도 바로 바꿀 수 있습니다.</p></li>
+                <li><strong>바탕 화면의 「AI 자율주행 스튜디오」를 엽니다</strong><p>시작 창에서 <b>[펌웨어 업로드]</b>를 눌러 ESP32와 ESP32-CAM에 펌웨어를 올리고, 자동차의 와이파이를 연결합니다. 보드가 보내는 메시지는 같은 창의 <b>[시리얼 모니터]</b>에서 확인합니다.</p></li>
+                <li><strong>실습을 고르고 <b>[바로 실행]</b>을 누릅니다</strong><p>조종·학습 창이 나오고, 설정은 실행하는 동안에도 바꿀 수 있습니다. 코드를 먼저 보려면 <b>[코드 보기]</b>를 누르세요.</p></li>
             </ol>
         </section>
 
@@ -57,12 +56,23 @@
                 <tbody>
                     <tr><td>1. 조종하기</td><td>카메라와 모터가 잘 되는지 확인</td><td>키보드, 조이스틱</td></tr>
                     <tr><td>2. 사진 모으기</td><td>길을 따라 운전하며 학습용 사진 저장</td><td>키보드, 조이스틱</td></tr>
-                    <tr><td>3. 학습하기</td><td>모은 사진으로 모델 만들기</td><td>CNN, MobileNetV2, EfficientNetB0</td></tr>
-                    <tr><td>4. 자율주행</td><td>학습한 모델로 달리기</td><td>티처블 머신, CNN, MobileNetV2, EfficientNetB0</td></tr>
+                    <tr><td>3. 학습하기</td><td>모은 사진으로 모델 만들기</td><td>CNN, MobileNetV2, EfficientNetB0, 단독 주행용 CNN</td></tr>
+                    <tr><td>4. 자율주행</td><td>학습한 모델로 달리기</td><td>티처블 머신, CNN, MobileNetV2, EfficientNetB0, ESP32 단독 주행</td></tr>
                 </tbody>
             </table>
             </div>
             <p class="note">속도와 꺾는 정도까지 배우는 실습도 단계마다 들어 있습니다. <a href="driving_bundle_speed.html">AI 자율주행 스튜디오: 속도·방향 학습</a>에서 순서를 확인하세요.</p>
+        </section>
+
+        <section class="ml-card">
+            <h2>PC 없이 달리기 <small>시험판</small></h2>
+            <p>작은 흑백 CNN을 ESP32-CAM에 직접 넣으면 PC와 와이파이 없이 자동차가 스스로 판단해 달립니다.</p>
+            <ol class="work-list">
+                <li><strong>3단계의 「단독 주행용 CNN 학습」을 실행합니다</strong><p>방향 학습용으로 모은 사진을 그대로 씁니다.</p></li>
+                <li><strong>4단계의 「ESP32 단독 주행」을 실행합니다</strong><p>모델을 고르고 ESP32-CAM을 USB로 연결해 <b>[업로드]</b>를 누릅니다.</p></li>
+                <li><strong>자동차를 트랙에 놓고 전원을 켭니다</strong><p>손으로 렌즈를 가렸다 떼면 1초 뒤 출발하고, 다시 가리면 멈춥니다.</p></li>
+            </ol>
+            <p class="note">다시 PC로 조종하려면 <b>[펌웨어 업로드]</b>에서 ESP32-CAM에 PC용 펌웨어를 올리세요. 카메라 속에서 도는 코드는 <a href="https://github.com/Nukcanon/ESP32-CAM_remote_control/tree/main/self_driving">단독 주행 펌웨어 코드</a>에서 볼 수 있습니다.</p>
         </section>
     </main>
 </body>

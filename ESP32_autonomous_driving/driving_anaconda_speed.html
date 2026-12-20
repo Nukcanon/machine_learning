@@ -47,12 +47,12 @@
         </section>
 
         <section class="ml-card">
-            <h2>1. ESP32 펌웨어 확인하기</h2>
-            <p>2026년 12월 20일 전에 만든 자동차라면 ESP32에 <b>[시리얼 제어]</b> 펌웨어를 다시 올립니다. ESP32-CAM은 그대로 둡니다.</p>
+            <h2>1. 펌웨어 확인하기</h2>
+            <p>2026년 12월 21일 전에 펌웨어를 올린 자동차는 <b>ESP32와 ESP32-CAM 모두</b> 다시 올립니다. ESP32는 완만하게 꺾도록, ESP32-CAM은 영상 끊김이 줄도록 바뀌었습니다. 새 펌웨어에서는 영상이 초당 약 20장 들어옵니다.</p>
             <ul class="link-list one">
-                <li><a class="menu-link" href="https://nukcanon.github.io/ESP32-CAM_remote_control/ESP32-CAM_remote_control.html"><span><strong>시리얼 제어 펌웨어</strong><small>코드 받기 · 브라우저에서 바로 올리기</small></span></a></li>
+                <li><a class="menu-link" href="https://nukcanon.github.io/ESP32-CAM_remote_control/ESP32-CAM_remote_control.html"><span><strong>원격 조종 자동차 페이지</strong><small>ESP32 [시리얼 제어] · ESP32-CAM [텔넷 스트리밍] 펌웨어</small></span></a></li>
             </ul>
-            <p class="note">예전 펌웨어에서는 완만하게 꺾지 못해 길을 벗어납니다. 처음에는 바퀴를 들어 올린 채 움직여 보세요.</p>
+            <p class="note">위 원격 조종 자동차 페이지에서 올립니다. 웹페이지로 올리면 와이파이와 속도를 다시 정해야 합니다.</p>
         </section>
 
         <section class="ml-card">
@@ -62,22 +62,22 @@
 
         <section class="ml-card">
             <h2>3. 차례로 실습하기</h2>
-            <p>노트북을 한 폴더에 받아서 차례로 실행합니다.</p>
+            <p>코드를 한 폴더에 받아 차례로 실행합니다.</p>
             <ol class="work-list">
                 <li>
                     <strong>조이스틱 주행 데이터 수집</strong>
                     <p>사진마다 속도와 꺾는 정도를 함께 저장합니다. 자동차가 반대로 움직이면 창에서 조이스틱을 반전하거나 돌립니다.</p>
-                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_joystick_speed_data_collection.ipynb" download>노트북 받기</a></div>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_joystick_speed_data_collection.ipynb" download>조이스틱 속도·방향 데이터 수집 코드</a></div>
                 </li>
                 <li>
                     <strong>속도·방향 CNN 학습</strong>
                     <p><code>model_SPEED_날짜.h5</code>를 만듭니다.</p>
-                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/cnn_speed_training.ipynb" download>노트북 받기</a></div>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/cnn_speed_training.ipynb" download>속도·방향 CNN 학습 코드</a></div>
                 </li>
                 <li>
                     <strong>자율주행</strong>
-                    <p>스페이스 바로 출발하고 멈춥니다. 멀티스레드판은 영상 받기와 판단을 동시에 합니다.</p>
-                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_speed_cnn.ipynb" download>기본</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_thread_speed_cnn.ipynb" download>멀티스레드</a></div>
+                    <p>스페이스 바로 출발하고 멈춥니다. 멀티스레드 코드는 영상 받기와 판단을 동시에 합니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_speed_cnn.ipynb" download>속도·방향 자율주행 코드</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_thread_speed_cnn.ipynb" download>속도·방향 자율주행 코드 (멀티스레드)</a></div>
                 </li>
             </ol>
         </section>
