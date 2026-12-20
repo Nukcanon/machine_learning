@@ -1,0 +1,61 @@
+/* 머신러닝 페이지 공통 모양 (기본 모양은 nukcanon/css/style.css) */
+.ml-main { width: min(960px, calc(100% - 24px)); margin: 0 auto; padding: 30px 0 24px; }
+.crumb { margin-bottom: 14px; color: #64748b; font-size: .86rem; }
+.crumb span { margin: 0 4px; }
+.crumb b { color: #172033; }
+.doc-page .crumb a[href]:not(.secret-link)::after, .doc-page .before a[href]:not(.secret-link)::after, .doc-page .ml-card p a[href^="driving"]:not(.secret-link)::after { content: none; }
+.ml-hero { margin-bottom: 20px; }
+.ml-hero h1 { margin: 0; color: #101827; font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.3; letter-spacing: -.035em; }
+.ml-hero p { margin: 8px 0 0; color: #64748b; line-height: 1.65; }
+.before { margin: 0 0 14px; padding: 11px 16px; border: 1px solid #d3e6f8; border-radius: 12px; background: #f2f8fe; font-size: .92rem; }
+
+.ml-card { margin-bottom: 14px; padding: 22px 24px; border: 1px solid #dfe7f0; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(32, 65, 105, .06); }
+.ml-card h2 { margin: 0 0 6px; color: #172033; font-size: 1.18rem; line-height: 1.4; letter-spacing: -.02em; }
+.ml-card h3 { margin: 26px 0 4px; padding-top: 18px; border-top: 1px solid #e7edf4; color: #005ebd; font-size: 1.04rem; }
+.ml-card p { margin: 0 0 14px; line-height: 1.65; }
+.ml-card .note { margin: 12px 0 0; color: #64748b; font-size: .88rem; }
+.doc-page .ml-card .link-list { margin: 0; padding: 0; }
+.doc-page .ml-card .link-list li { margin: 0; }
+.ml-card .link-list.one, .ml-card .link-list.two { grid-template-columns: 1fr; }
+.ml-card .wiring-table td { vertical-align: middle; }
+.ml-card .table-wrap + .link-list { margin-top: 14px !important; }
+.ml-card h3 small { margin-left: 4px; padding: 2px 8px; border-radius: 99px; color: #42526a; background: #eef3f8; font-size: .74rem; font-weight: 700; vertical-align: 1px; }
+.ml-card h3 + .link-list { margin-top: 10px !important; }
+.ml-card .menu-link { height: 100%; color: inherit; }
+.secret-link, .secret-link:hover, .secret-link:active, .secret-link:visited { color: #fff !important; text-decoration: none; font-size: 1rem; cursor: default; user-select: text; }
+.secret-link::selection { color: #fff; background: #0078d7; }
+.ml-card .menu-link small { overflow: visible; font-size: .78rem; }
+.doc-page .ml-card .menu-link[href]::after { width: 17px; height: 17px; margin: 0; color: #7890aa; }
+.doc-page .ml-card .menu-link:hover::after { color: #0066cc; }
+
+.doc-page .work-list { counter-reset: step; margin: 14px 0 0; padding: 0; list-style: none; }
+.doc-page .work-list li { counter-increment: step; position: relative; margin: 0; padding: 0 0 16px 42px; }
+.doc-page .work-list li:last-child { padding-bottom: 0; }
+.work-list li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 27px; height: 27px; border-radius: 50%; background: #edf6ff; color: #0066cc; font-size: .86rem; font-weight: 800; line-height: 27px; text-align: center; }
+.work-list p { margin: 2px 0 8px; color: #4b5a6e; font-size: .93rem; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; }
+.files .file { padding: 6px 13px; border: 1px solid #cfe4fa; border-radius: 9px; background: #f6fbff; font-size: .86rem; font-weight: 700; }
+.files .file:hover { background: #e6f3ff; text-decoration: none; }
+
+.downs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.down { padding: 12px 22px; border: 1px solid #0066cc; border-radius: 11px; color: #fff; background: #0066cc; font-weight: 750; }
+.down:hover { color: #fff; background: #0056ad; text-decoration: none; }
+.down.sub { color: #0066cc; background: #fff; }
+.down.sub:hover { color: #0066cc; background: #f2f8fe; }
+
+.ml-card details { margin-top: 14px; }
+.ml-card summary { padding: 11px 14px; border: 1px solid #e7edf4; border-radius: 12px; background: #f4f7fb; font-size: .92rem; font-weight: 700; cursor: pointer; }
+.ml-card details img { display: block; margin: 16px auto 0; }
+.ml-card details h3 { margin-top: 20px; padding-top: 0; border-top: 0; color: #172033; }
+.doc-page .ml-card .wiring-table { margin: 10px 0 0 !important; font-size: .9rem; }
+.table-wrap { overflow-x: auto; }
+
+@media (min-width: 560px) {
+  .ml-card .link-list.two { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 720px) {
+  .ml-main { padding-top: 20px; }
+  .ml-card { padding: 17px 16px; border-radius: 14px; }
+  .doc-page .ml-card .wiring-table { display: table; width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; }
+}

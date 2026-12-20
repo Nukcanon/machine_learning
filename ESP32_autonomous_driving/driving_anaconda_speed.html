@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>아나콘다 · 속도와 방향 | Nukcanon</title>
+    <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
+    <link rel="stylesheet" href="../css/ml.css?v=1">
+</head>
+<body class="doc-page">
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="https://nukcanon.github.io/nukcanon/" aria-label="Nukcanon 홈">
+                <span class="brand-copy"><strong>Nukcanon</strong><small>Project Archive</small></span>
+            </a>
+            <nav aria-label="주요 메뉴">
+                <a class="home-link" href="https://nukcanon.github.io/nukcanon/">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-9Z"/></svg>
+                    Home
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="ml-main">
+        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">ESP32 자율주행</a> <span>›</span> <b>아나콘다 · 속도와 방향</b></nav>
+        <header class="ml-hero">
+            <h1>아나콘다 · 속도와 방향</h1>
+            <p>전진·좌회전·우회전 중 하나를 고르는 대신, 얼마나 빨리 가고 얼마나 꺾을지를 숫자로 배웁니다.</p>
+        </header>
+
+        <p class="before">시작하기 전에 <a href="ESP32_autonomous_driving.html">자동차 준비</a>를 먼저 끝내세요.</p>
+
+        <section class="ml-card">
+            <h2>방향만 배울 때와 다른 점</h2>
+            <div class="table-wrap">
+            <table class="wiring-table">
+                <thead><tr><th></th><th>방향만</th><th>속도와 방향</th></tr></thead>
+                <tbody>
+                    <tr><td>문제 종류</td><td>분류</td><td>회귀</td></tr>
+                    <tr><td>모델의 답</td><td>방향마다의 확률</td><td>꺾는 정도(-1~1), 속도(0~1)</td></tr>
+                    <tr><td>손실 함수</td><td>크로스엔트로피</td><td>평균제곱오차(MSE)</td></tr>
+                    <tr><td>움직임</td><td>정해 둔 속도로 방향만 바꿈</td><td>길이 굽은 만큼 꺾고 속도도 조절</td></tr>
+                </tbody>
+            </table>
+            </div>
+        </section>
+
+        <section class="ml-card">
+            <h2>1. ESP32 펌웨어 확인하기</h2>
+            <p>2026년 12월 20일 전에 만든 자동차라면 ESP32에 <b>[시리얼 제어]</b> 펌웨어를 다시 올립니다. ESP32-CAM은 그대로 둡니다.</p>
+            <ul class="link-list one">
+                <li><a class="menu-link" href="https://nukcanon.github.io/ESP32-CAM_remote_control/ESP32-CAM_remote_control.html"><span><strong>시리얼 제어 펌웨어</strong><small>코드 받기 · 브라우저에서 바로 올리기</small></span></a></li>
+            </ul>
+            <p class="note">예전 펌웨어에서는 완만하게 꺾지 못해 길을 벗어납니다. 처음에는 바퀴를 들어 올린 채 움직여 보세요.</p>
+        </section>
+
+        <section class="ml-card">
+            <h2>2. 가상환경 만들기</h2>
+            <p>방향만 배울 때와 같은 가상환경을 씁니다. 없다면 <a href="driving_anaconda.html">아나콘다 · 방향만</a> 페이지의 1번을 먼저 하세요.</p>
+        </section>
+
+        <section class="ml-card">
+            <h2>3. 차례로 실습하기</h2>
+            <p>노트북을 한 폴더에 받아서 차례로 실행합니다.</p>
+            <ol class="work-list">
+                <li>
+                    <strong>조이스틱 주행 데이터 수집</strong>
+                    <p>사진마다 속도와 꺾는 정도를 함께 저장합니다. 자동차가 반대로 움직이면 창에서 조이스틱을 반전하거나 돌립니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/video_joystick_speed_data_collection.ipynb" download>노트북 받기</a></div>
+                </li>
+                <li>
+                    <strong>속도·방향 CNN 학습</strong>
+                    <p><code>model_SPEED_날짜.h5</code>를 만듭니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/cnn_speed_training.ipynb" download>노트북 받기</a></div>
+                </li>
+                <li>
+                    <strong>자율주행</strong>
+                    <p>스페이스 바로 출발하고 멈춥니다. 멀티스레드판은 영상 받기와 판단을 동시에 합니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_speed_cnn.ipynb" download>기본</a><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ai_driving_thread_speed_cnn.ipynb" download>멀티스레드</a></div>
+                </li>
+            </ol>
+        </section>
+    </main>
+</body>
+</html>

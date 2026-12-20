@@ -1,29 +1,13 @@
 <!doctype html>
-<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" style="display:flex;height:100%;flex-direction:column;">
+<html lang="ko">
 <head>
-    <meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Machine Learning</title>
-    <base href='./' />
-    <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7"/>
-    <style>
-        .secret-link, 
-        .secret-link:hover, 
-        .secret-link:active, 
-        .secret-link:visited {
-            color: #ffffff !important; 
-            text-decoration: none;
-            font-size: 1rem;
-            cursor: default; 
-            user-select: text; 
-        }
-        .secret-link::selection {
-            background: #0078d7;
-            color: #ffffff;
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>머신러닝 | Nukcanon</title>
+    <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
+    <link rel="stylesheet" href="css/ml.css?v=1">
 </head>
-<body class="doc-page" style="padding-bottom:3px;align-items:center">
+<body class="doc-page">
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="https://nukcanon.github.io/nukcanon/" aria-label="Nukcanon 홈">
@@ -37,64 +21,63 @@
             </nav>
         </div>
     </header>
-    
-    <div class="page-shell" style="margin: auto; padding: 0px 6px 36px; max-width: 960px;">
-        <div class='navfoldercontainer'>
-            <div class='navfolder'>MLP를 학습시켜 XOR 구현</div>
-            <div>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/MLP_XOR/XOR_perceptron.ipynb" download>MLP를 학습시켜 XOR 구현 주피터 노트북 소스</a>
-                </li>
-            </div>
-        </div>
 
-        <div class='navfoldercontainer'>
-            <div class='navfolder'>Teachable machine과 Tensorflow, Keras를 이용한 손글씨 인식 프로그램 구현</div>
-            <div>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_1-2.zip">손글씨1,2 학습 데이터셋</a>
-                </li> 
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_tf_cam_test.ipynb" download>손글씨1,2 캠 이용 확인 주피터 노트북 소스(학습된 모델 미포함)</a>
-                </li>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_1-2_complete.zip">손글씨1,2 캠 이용 확인 주피터 노트북 소스(학습된 모델 포함)</a>
-                </li>
-            </div>
-        </div>
+    <main class="ml-main">
+        <header class="ml-hero">
+            <h1>머신러닝</h1>
+            <p>간단한 신경망부터 손글씨 인식, 자율주행 자동차까지 순서대로 실습합니다.</p>
+        </header>
 
-        <div class='navfoldercontainer'>
-            <div class='navfolder'>Numpy를 이용한 손글씨 인식 프로그램 구현</div>
-            <div>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_training.zip">손글씨0~9 학습 데이터셋</a>
-                </li>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_testing.zip">손글씨0~9 테스트 데이터셋</a>
-                </li>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_show.ipynb" download>손글씨 내용 확인 주피터 노트북 소스</a>
-                </li>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_numpy.ipynb" download>손글씨 학습 주피터 노트북 소스</a>
-                </li>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_cam_test.ipynb" download>손글씨 캠 이용 확인 주피터 노트북 소스</a>
-                </li>
-                <div style="text-align: center; margin-top: 5px;">
-                    <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_model.pkl" class="secret-link" download>mnist_nn_model.pkl</a>
-                </div>
-            </div>
-        </div>
+        <section class="ml-card">
+            <h2>1. MLP로 XOR 풀기</h2>
+            <p>가장 작은 신경망을 직접 학습시켜 봅니다.</p>
+            <ul class="link-list">
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/MLP_XOR/XOR_perceptron.ipynb" download><span><strong>XOR 학습</strong><small>주피터 노트북</small></span></a></li>
+            </ul>
+        </section>
 
-        <div class='navfoldercontainer'>
-            <div class='navfolder'>ESP32버전 자율주행</div>
-            <div>
-                <li>
-                    <a href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/ESP32_autonomous_driving.html">ESP32버전 자율주행</a>
-                </li>
+        <section class="ml-card">
+            <h2>2. 티처블 머신으로 손글씨 인식</h2>
+            <p>티처블 머신에서 학습한 모델을 Tensorflow, Keras로 불러와 카메라로 확인합니다.</p>
+            <ul class="link-list">
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_1-2.zip" download><span><strong>학습 사진</strong><small>손글씨 1, 2 · zip</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_tf_cam_test.ipynb" download><span><strong>카메라로 확인</strong><small>주피터 노트북 · 모델 미포함</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/Teachable_machine/mnist_1-2/mnist_1-2_complete.zip" download><span><strong>카메라로 확인 (모델 포함)</strong><small>노트북과 학습된 모델 · zip</small></span></a></li>
+            </ul>
+        </section>
+
+        <section class="ml-card">
+            <h2>3. Numpy로 손글씨 인식</h2>
+            <p>라이브러리 없이 Numpy만으로 신경망을 만들어 0~9를 인식합니다.</p>
+            <ul class="link-list">
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_training.zip" download><span><strong>학습 사진</strong><small>손글씨 0~9 · zip</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_testing.zip" download><span><strong>시험 사진</strong><small>손글씨 0~9 · zip</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_show.ipynb" download><span><strong>사진 내용 확인</strong><small>주피터 노트북</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_numpy.ipynb" download><span><strong>신경망 학습</strong><small>주피터 노트북</small></span></a></li>
+                <li><a class="menu-link is-file" href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_cam_test.ipynb" download><span><strong>카메라로 확인</strong><small>주피터 노트북</small></span></a></li>
+            </ul>
+            <div style="text-align: center; margin-top: 5px;">
+                <a href="https://nukcanon.github.io/machine_learning/mnist_nn_numpy/mnist_nn_model.pkl" class="secret-link" download>mnist_nn_model.pkl</a>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <section class="ml-card">
+            <h2>4. ESP32 자율주행 자동차</h2>
+            <p>카메라가 본 길을 AI가 판단해 스스로 달립니다. 처음이라면 자동차 준비부터 보세요.</p>
+            <ul class="link-list one">
+                <li><a class="menu-link" href="ESP32_autonomous_driving/ESP32_autonomous_driving.html"><span><strong>자동차 준비와 실습 안내</strong><small>펌웨어 · 회로도 · 배선 · 실습 방법 비교</small></span></a></li>
+            </ul>
+            <h3>방향만 배우기 <small>기본</small></h3>
+            <ul class="link-list two">
+                <li><a class="menu-link" href="ESP32_autonomous_driving/driving_bundle.html"><span><strong>실행 묶음 · 방향만</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
+                <li><a class="menu-link" href="ESP32_autonomous_driving/driving_anaconda.html"><span><strong>아나콘다 · 방향만</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
+            </ul>
+            <h3>속도와 방향 배우기 <small>심화</small></h3>
+            <ul class="link-list two">
+                <li><a class="menu-link" href="ESP32_autonomous_driving/driving_bundle_speed.html"><span><strong>실행 묶음 · 속도와 방향</strong><small>설치 파일 하나로 바로 시작</small></span></a></li>
+                <li><a class="menu-link" href="ESP32_autonomous_driving/driving_anaconda_speed.html"><span><strong>아나콘다 · 속도와 방향</strong><small>가상환경을 직접 만들고 시작</small></span></a></li>
+            </ul>
+        </section>
+    </main>
 </body>
 </html>

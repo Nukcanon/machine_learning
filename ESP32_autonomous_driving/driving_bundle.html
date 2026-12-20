@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>실행 묶음 · 방향만 | Nukcanon</title>
+    <link rel="stylesheet" href="https://nukcanon.github.io/nukcanon/css/style.css?v=20260915-7">
+    <link rel="stylesheet" href="../css/ml.css?v=1">
+</head>
+<body class="doc-page">
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="https://nukcanon.github.io/nukcanon/" aria-label="Nukcanon 홈">
+                <span class="brand-copy"><strong>Nukcanon</strong><small>Project Archive</small></span>
+            </a>
+            <nav aria-label="주요 메뉴">
+                <a class="home-link" href="https://nukcanon.github.io/nukcanon/">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-9Z"/></svg>
+                    Home
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="ml-main">
+        <nav class="crumb" aria-label="현재 위치"><a href="../machine_learning.html">머신러닝</a> <span>›</span> <a href="ESP32_autonomous_driving.html">ESP32 자율주행</a> <span>›</span> <b>실행 묶음 · 방향만</b></nav>
+        <header class="ml-hero">
+            <h1>실행 묶음 · 방향만</h1>
+            <p>파이썬, AI 라이브러리, 노트북 편집기가 모두 들어 있습니다. 설치하면 바로 시작하고, 코드도 보고 고칠 수 있습니다.</p>
+        </header>
+
+        <p class="before">시작하기 전에 <a href="ESP32_autonomous_driving.html">자동차 준비</a>를 먼저 끝내세요.</p>
+
+        <section class="ml-card">
+            <h2>받기</h2>
+            <div class="downs">
+                <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/esp32-driving-v0.2.0/ESP32_AI_Driving_Setup.exe">설치 파일 (약 310 MB)</a>
+                <a class="down sub" href="https://github.com/Nukcanon/machine_learning/releases/download/esp32-driving-v0.2.0/ESP32_AI_Driving.zip">압축 파일 (약 485 MB)</a>
+            </div>
+            <p class="note">Windows 10·11(64비트), 빈 공간 2 GB가 필요합니다. 설치가 막힌 PC에서는 압축 파일을 풀고 <b>start.bat</b>을 실행하세요.</p>
+        </section>
+
+        <section class="ml-card">
+            <h2>시작하기</h2>
+            <ol class="work-list">
+                <li><strong>설치 파일을 실행합니다</strong><p>관리자 권한은 필요 없습니다. 'Windows의 PC 보호' 창이 나오면 <b>추가 정보 → 실행</b>을 누릅니다.</p></li>
+                <li><strong>바탕 화면의 「자율주행 실습」을 엽니다</strong><p>왼쪽 목록을 위에서부터 차례로 합니다.</p></li>
+                <li><strong>실습을 고르고 「노트북 열기」를 누릅니다</strong><p>브라우저에 코드가 열립니다. 실행하면 조종·학습 창이 나오고, 설정은 실행하는 동안에도 바로 바꿀 수 있습니다.</p></li>
+            </ol>
+        </section>
+
+        <section class="ml-card">
+            <h2>실습 순서</h2>
+            <div class="table-wrap">
+            <table class="wiring-table">
+                <thead><tr><th>단계</th><th>하는 일</th><th>들어 있는 실습</th></tr></thead>
+                <tbody>
+                    <tr><td>1. 조종하기</td><td>카메라와 모터가 잘 되는지 확인</td><td>키보드, 조이스틱</td></tr>
+                    <tr><td>2. 사진 모으기</td><td>길을 따라 운전하며 학습용 사진 저장</td><td>키보드, 조이스틱</td></tr>
+                    <tr><td>3. 학습하기</td><td>모은 사진으로 모델 만들기</td><td>CNN, MobileNetV2, EfficientNetB0</td></tr>
+                    <tr><td>4. 자율주행</td><td>학습한 모델로 달리기</td><td>티처블 머신, CNN, MobileNetV2, EfficientNetB0</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="note">속도와 꺾는 정도까지 배우는 실습도 단계마다 들어 있습니다. <a href="driving_bundle_speed.html">실행 묶음 · 속도와 방향</a>에서 순서를 확인하세요.</p>
+        </section>
+    </main>
+</body>
+</html>
