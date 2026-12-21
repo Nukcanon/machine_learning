@@ -5,7 +5,7 @@ import { getModel, modelInfo } from './store.js';
 import { pack } from './aidr.js';
 import { chooseModel, matchMask } from './library.js';
 import { md5 } from './md5.js';
-import { h, button, link, equal, row, openDialog, toast } from './ui.js';
+import { h, button, link, equal, row, openDialog, toast, notice, numberField } from './ui.js';
 
 // 합친 펌웨어가 있는 곳. 다른 사이트의 파일을 쓰려면 이 주소를 바꾼다
 const FIRMWARE = new URL('../firmware/', import.meta.url);
@@ -34,6 +34,38 @@ const WORDS = {
   password: ['Password'],             // 와이파이 암호를 물음
   saved: ['Saved!'],                  // 설정을 저장함
 };
+// 보드 설정: 칸 이름·명령·범위·처음 값·설명은 설치판 board.py와 같다
+const num = (key, label, low, high, value, step, more = {}) => ({ key, label, low, high, value, step, unit: '', zero: '', tip: '', digits: 0, ...more });
+const FIELDS = {
+  motor: [
+    num('f', '전진 속도', 0, 1023, 420, 10, { tip: '방향 자율주행과 [앞] 단추가 이 속도로 달립니다.' }),
+    num('b', '후진 속도', 0, 1023, 420, 10), num('l', '좌회전 속도', 0, 1023, 420, 10), num('r', '우회전 속도', 0, 1023, 420, 10),
+    num('bal', '좌우 균형', -50, 50, 0, 1, { unit: '%', tip: '차가 한쪽으로 휘면 조절합니다. +면 오른쪽 바퀴가 빨라집니다.' }),
+    num('acc', '가속', 10, 1023, 100, 10, { tip: '조이스틱 주행에서 클수록 빠르게 반응합니다.' }),
+  ],
+  self: [
+    num('bright', '가림 밝기 기준', 0, 255, 120, 5, { tip: '이보다 어두우면 렌즈를 가린 것으로 봅니다.' }),
+    num('pattern', '가림 무늬 기준', 0, 255, 80, 5, { tip: '이보다 무늬가 적으면 렌즈를 가린 것으로 봅니다.' }),
+    num('starttime', '출발 가림 시간', 200, 5000, 1000, 100, { unit: ' ms', tip: '이보다 오래 가렸다 떼면 출발합니다.' }),
+    num('wait', '출발 대기 시간', 0, 5000, 1000, 100, { unit: ' ms', tip: '손을 뗀 뒤 출발까지 기다립니다.' }),
+    num('stoptime', '정지 가림 시간', 100, 2000, 300, 100, { unit: ' ms', tip: '달리는 중 이만큼 가리면 멈춥니다.' }),
+    num('conf', '최소 확신', 0, 95, 0, 5, { unit: '%', zero: '끔', tip: '모델의 확신이 이보다 낮으면 세웁니다. 0이면 끕니다.' }),
+  ],
+};
+// 보드가 보낸 글에서 설정 값을 읽는다. 다 오지 않은 줄은 읽지 않는다
+const PARSERS = {
+  motor: [/Fwd:(\d+), Bwd:(\d+), Left:(\d+), Right:(\d+)\s+Balance:(-?\d+)%[^\n]*?Accel:(\d+)\s/, /F:(\d+), B:(\d+), L:(\d+), R:(\d+), Bal:(-?\d+)%, Acc:(\d+)\s/],
+  self: [/\[Settings\] bright (\d+) pattern (\d+) starttime (\d+) wait (\d+) stoptime (\d+) conf (\d+)\s/],
+};
+function parseSettings(text, show = true) {
+  for (const [kind, patterns] of Object.entries(PARSERS)) {
+    for (const pattern of show ? patterns.slice(0, 1) : patterns.slice(-1)) {
+      const found = pattern.exec(text);
+      if (found) return { kind, values: Object.fromEntries(FIELDS[kind].map((f, i) => [f.key, Number(found[i + 1])])) };
+    }
+  }
+  return null;
+}
 const COMMANDS = { setup: 'setup\n', mode: '1' }; // 와이파이 설정 시작, 공유기에 연결하는 방식
 const ADDRESS = /(?:Server IP: |http:\/\/)(\d+\.\d+\.\d+\.\d+)(?=\s)/; // 주소 알림에서 주소 꺼내기 (줄 끝까지 받은 것만)
 const has = (text, key) => WORDS[key].some((w) => text.includes(w));
@@ -246,6 +278,62 @@ class Work {
     throw new Error('ESP32-CAM이 응답하지 않습니다. 보드와 펌웨어를 확인하세요.');
   }
 
+  // 보드 설정 ------------------------------------------------
+  async ask(serial, command, ms) { // 명령을 보내고 설정이 담긴 답을 기다린다
+    serial.text = '';
+    await serial.write(command);
+    return this.until(serial, (text) => parseSettings(text), ms);
+  }
+
+  async until(serial, parse, ms) {
+    for (const end = performance.now() + ms; performance.now() < end; await sleep(50)) {
+      this.check();
+      const got = parse(serial.text);
+      if (got) return got;
+      if (serial.ended) throw new Error('보드와 연결이 끊겼습니다. 케이블을 확인하세요.');
+    }
+    return null;
+  }
+
+  loadSettings() {
+    return this.use(async (serial) => {
+      this.tell('보드 설정을 읽는 중');
+      let got = await this.ask(serial, 'show\n', 2500);
+      if (got) return got;
+      this.tell('보드를 다시 시작해 설정을 읽는 중');
+      await serial.restart();
+      got = await this.until(serial, (text) => parseSettings(text, false) ?? (['web', 'address', 'input', 'timeout', 'connecting'].some((k) => has(text, k)) ? { kind: 'none' } : null), 8000);
+      if (!got) throw new Error('보드가 응답하지 않습니다. 모터 제어 보드나 단독 주행용 펌웨어가 올라가 있는지 확인하고 다시 시도하세요.');
+      return got;
+    });
+  }
+
+  saveSettings(kind, changes) {
+    return this.use(async (serial) => {
+      this.tell('보드에 저장하는 중');
+      for (const [key, value] of changes) {
+        this.check();
+        await serial.write(kind === 'motor' ? `${key}${value}\n` : `${key} ${value}\n`);
+        await sleep(300);
+      }
+      const got = await this.ask(serial, 'show\n', 3000);
+      if (!got) throw new Error('저장 결과를 읽지 못했습니다. [설정 불러오기]를 눌러 확인하세요.');
+      if (changes.some(([key, value]) => got.values[key] !== value)) throw new Error('일부 값이 저장되지 않았습니다. 범위를 확인하고 다시 저장하세요.');
+      return got;
+    });
+  }
+
+  resetSettings() {
+    return this.use(async (serial) => {
+      this.tell('처음 값으로 되돌리는 중');
+      await serial.write('reset\n');
+      await sleep(500);
+      const got = await this.ask(serial, 'show\n', 3000);
+      if (!got) throw new Error('처음 값으로 되돌린 결과를 읽지 못했습니다. [설정 불러오기]를 눌러 확인하세요.');
+      return got;
+    });
+  }
+
   readAddress() { return this.use(async (serial) => { await serial.restart(); return this.address(serial, 25); }); }
 
   saveWifi(name, password) {
@@ -284,7 +372,7 @@ export function boardWindow(model = '') {
       footer.append(button('확인', () => close(), 'main'));
     });
   }
-  let work = null, ports = [], monitor = null, uploaded = false;
+  let work = null, ports = [], monitor = null, live = null, uploaded = false, kind = null, base = {}, now = {}, setters = {};
   const say = (text, kind = 'soft') => { state.textContent = text; state.className = `${kind} grow`; };
 
   const select = h('select.grow', { 'aria-label': '보드 선택', onchange: () => { chosen = ports[select.value]; } });
@@ -307,6 +395,53 @@ export function boardWindow(model = '') {
   const monitorCard = h('section.stack', { hidden: true }, row(h('span.headline.grow', {}, '시리얼 모니터'), equal(again, button('화면 지우기', () => { log.textContent = ''; }))), log, row(h('div.field.grow', {}, line), send));
   line.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
 
+  const step = (n, title, ...side) => h('div.board-line', {}, h('span.number-badge', {}, String(n)), h('span.headline.grow', {}, title), ...side);
+  // 보드 설정 카드: 불러온 보드 종류에 맞는 칸만 보인다
+  const loadSettings = button('설정 불러오기', () => start('loadSettings', [], showSettings), '', '보드에 저장된 설정을 읽어 옵니다.');
+  const saveSettings = button('저장', () => start('saveSettings', [kind, Object.entries(now).filter(([k, v]) => v !== base[k])], (got) => { showSettings(got); return '저장했습니다. 보드에 기억됩니다.'; }));
+  const resetSettings = button('처음 값으로', async () => { if (await notice('보드 설정', '처음 값으로 되돌릴까요?', '이 보드에 저장된 설정이 모두 처음 값으로 바뀝니다.', '처음 값으로', true)) start('resetSettings', [], (got) => { showSettings(got); return '처음 값으로 되돌렸습니다.'; }); });
+  const fields = h('div.group-body'), none = h('p.soft', {}, '이 펌웨어에는 바꿀 설정이 없습니다.'), sense = h('p.soft', { hidden: true });
+  const settingsCard = h('section.card.stack', {}, step(4, '보드 설정'),
+    h('p.soft', {}, '모터 제어 보드(ESP32)와 단독 주행용 ESP32-CAM의 설정을 바꿉니다. 바꾼 값은 보드에 저장됩니다.'), equal(loadSettings),
+    fields, none, sense, equal(saveSettings, resetSettings));
+  const changedSettings = () => Object.keys(now).some((k) => now[k] !== base[k]);
+  const tune = () => {
+    const ready = Boolean(chosen) && !work, loaded = kind === 'motor' || kind === 'self';
+    fields.hidden = !loaded; none.hidden = kind !== 'none'; sense.hidden = kind !== 'self';
+    saveSettings.hidden = resetSettings.hidden = !loaded;
+    saveSettings.disabled = !ready || !changedSettings();
+    saveSettings.className = `button ${ready && changedSettings() ? 'main' : ''}`;
+    resetSettings.disabled = !ready;
+  };
+  const showSettings = ({ kind: found, values }) => {
+    kind = found; base = { ...values }; now = { ...values }; setters = {};
+    const rows = [];
+    for (const item of FIELDS[found] ?? []) {
+      const change = (v) => { now[item.key] = v; setters[item.key](v); tune(); };
+      const field = numberField(item, values[item.key], change, item.label);
+      const slider = h('input', { type: 'range', min: item.low, max: item.high, step: item.step, 'aria-label': item.label, oninput: () => change(Number(slider.value)) });
+      setters[item.key] = (v) => { slider.value = v; slider.style.setProperty('--at', `${(v - item.low) / (item.high - item.low) * 100}%`); field.set(v); };
+      setters[item.key](values[item.key]);
+      rows.push(h('span', { title: item.tip || undefined }, item.label), slider, field.node);
+    }
+    fields.replaceChildren(...rows);
+    tune();
+    return found === 'none' ? '이 펌웨어에는 바꿀 설정이 없습니다.' : found === 'self' ? '단독 주행용 설정을 불러왔습니다.' : '모터 제어 보드 설정을 불러왔습니다.';
+  };
+  // 단독 주행용은 렌즈를 가려 보며 기준을 정하도록 지금 값을 보여 준다
+  const openLive = async () => {
+    if (kind !== 'self' || live || monitor || work || !chosen) return;
+    const serial = new Serial(chosen);
+    let rest = '';
+    serial.listen = (text) => {
+      const lines = (rest + text).split('\n'); rest = lines.pop().slice(-200);
+      const got = lines.filter((l) => !l.includes('[Settings]')).map((l) => /bright (\d+) pattern (\d+)( \| covered)?/.exec(l)).filter(Boolean).at(-1);
+      if (got) sense.textContent = `지금 밝기 ${got[1]} · 무늬 ${got[2]} · ${got[3] ? '가림' : '가림 아님'}`;
+    };
+    try { live = await serial.open(); serial.reading.then(() => { if (live === serial) { live = null; sense.textContent = '보드와 연결이 끊겼습니다.'; } }); } catch { /* 다음에 다시 열림 */ }
+  };
+  const closeLive = async () => { const l = live; live = null; await l?.close(); };
+
   const submit = async () => { if (line.value && monitor) { const text = line.value; line.value = ''; await monitor.write(`${text}\n`).catch(() => say('보내지 못했습니다. 케이블을 확인하세요.', 'warn')); } };
   const print = (text) => {
     const follow = log.scrollTop + log.clientHeight > log.scrollHeight - 30; // 위로 올려 읽는 중이면 그대로 둔다
@@ -325,7 +460,7 @@ export function boardWindow(model = '') {
     const open = monitorCard.hidden;
     monitorCard.hidden = !open;
     watch.classList.toggle('on', open);
-    if (open) { await openMonitor(); line.focus(); monitorCard.scrollIntoView({ block: 'nearest' }); } else { await closeMonitor(); refresh(); }
+    if (open) { await closeLive(); await openMonitor(); line.focus(); monitorCard.scrollIntoView({ block: 'nearest' }); } else { await closeMonitor(); await openLive(); refresh(); }
   };
 
   const look = async () => {
@@ -349,6 +484,8 @@ export function boardWindow(model = '') {
     save.className = `button ${filled && ready ? 'main' : ''}`;
     stop.disabled = !work;
     send.disabled = again.disabled = !monitor;
+    loadSettings.disabled = !ready;
+    tune();
   };
 
   async function start(job, args, done) {
@@ -360,20 +497,21 @@ export function boardWindow(model = '') {
     let failed = false;
     try {
       await closeMonitor();
+      await closeLive();
       say(done(await work[job](...args)), 'good');
     } catch (error) { failed = true; say(error.message, 'warn'); }
     bar.classList.remove('busy');
     fill.style.width = failed ? '0' : '100%';
     work = null;
     uploads.forEach((b) => { b.textContent = '업로드'; });
-    if (resume) await openMonitor(); else refresh();
+    if (resume) await openMonitor(); else { await openLive(); refresh(); }
   }
   const upload = async (board) => {
     const name = board.key === 'self' ? model || await chooseModel('ESP32') : '';
     if (board.key === 'self' && !name) return;
     if (name) await matchMask((await modelInfo(name).catch(() => null))?.info?.mask, '학습한 사진');
     uploads[BOARDS.indexOf(board)].textContent = '업로드 중';
-    await start('flash', [board, name], () => { uploaded = true; return `${board.name} 업로드 완료.${board.after}`; });
+    await start('flash', [board, name], () => { uploaded = true; kind = null; fields.replaceChildren(); sense.textContent = ''; tune(); return `${board.name} 업로드 완료.${board.after}`; });
     uploads[BOARDS.indexOf(board)].textContent = '업로드';
   };
   const connect = () => {
@@ -386,7 +524,6 @@ export function boardWindow(model = '') {
     return web ? `연결 완료. 카메라 주소: ${address} (자동 입력)` : `카메라 주소: ${address}. PC용 펌웨어입니다. 이 페이지에서 쓰려면 웹용을 업로드하세요.`;
   };
 
-  const step = (n, title, ...side) => h('div.board-line', {}, h('span.number-badge', {}, String(n)), h('span.headline.grow', {}, title), ...side);
   const changed = () => look();
   return openDialog('펌웨어 업로드', '', (body, footer, close, dialog) => {
     if (model) body.append(h('p', {}, `올릴 모델: `, h('b', {}, model), '. 아래에서 「ESP32-CAM · 단독 주행용」의 [업로드]를 누르세요.'));
@@ -395,7 +532,7 @@ export function boardWindow(model = '') {
       h('section.card.stack', {}, step(2, '펌웨어 업로드'), BOARDS.map((b, i) => h('div.board-line', {}, h('div.grow', {}, h('b', {}, b.name), h('div.soft', {}, b.text)), uploads[i])), h('p.soft', {}, '저장된 와이파이와 속도 설정은 유지됩니다.')),
       h('section.card.stack', {}, step(3, '와이파이 연결', h('span.soft', {}, 'ESP32-CAM만 해당')), h('p.soft', {}, 'PC와 같은 2.4 GHz 와이파이를 입력하세요. 모바일 핫스팟도 2.4 GHz로 설정하세요. 암호가 없는 와이파이면 암호 칸을 비워 두세요.'),
         row(h('div.field.grow', {}, wifi), h('div.field.grow', {}, password), reveal), equal(save, ask)),
-      monitorCard);
+      settingsCard, monitorCard);
     footer.append(h('div.stack.grow', {}, bar, row(state, equal(stop, button('닫기', () => { if (!work) close(uploaded); else say('작업 중에는 닫을 수 없습니다. [취소]를 먼저 누르세요.', 'warn'); })))));
     navigator.serial.addEventListener('connect', changed);
     navigator.serial.addEventListener('disconnect', changed);
@@ -403,6 +540,7 @@ export function boardWindow(model = '') {
       navigator.serial.removeEventListener('connect', changed);
       navigator.serial.removeEventListener('disconnect', changed);
       closeMonitor();
+      closeLive();
       password.value = '';
     });
     say('업로드할 펌웨어를 선택하세요.');
