@@ -50,7 +50,7 @@
             <h2>1. 펌웨어 확인하기</h2>
             <p>2026년 12월 21일 전에 펌웨어를 올린 자동차는 <b>ESP32와 ESP32-CAM 모두</b> 다시 올립니다. ESP32는 완만하게 꺾도록, ESP32-CAM은 영상 끊김이 줄도록 바뀌었습니다. 새 펌웨어에서는 영상이 초당 약 20장 들어옵니다.</p>
             <ul class="link-list one">
-                <li><a class="menu-link" href="https://nukcanon.github.io/ESP32-CAM_remote_control/ESP32-CAM_remote_control.html"><span><strong>원격 조종 자동차 페이지</strong><small>ESP32 [시리얼 제어] · ESP32-CAM [텔넷 스트리밍] 펌웨어</small></span></a></li>
+                <li><a class="menu-link" href="https://nukcanon.github.io/ESP32-CAM_remote_control/ESP32-CAM_remote_control.html"><span><strong>원격 조종 자동차 페이지</strong><small>ESP32 「시리얼 제어 코드」(모터 제어) · ESP32-CAM 「텔넷 스트리밍 코드」(PC용)</small></span></a></li>
             </ul>
             <p class="note">위 원격 조종 자동차 페이지에서 올립니다. 웹페이지로 올리면 와이파이와 속도를 다시 정해야 합니다.</p>
         </section>
@@ -61,8 +61,32 @@
         </section>
 
         <section class="ml-card">
+            <h2>자동차 없이 해 보기</h2>
+            <p>자동차가 없어도 화면 속 트랙을 달리는 <b>가상 자동차</b>로 실습할 수 있습니다. 진짜 자동차와 같은 방식으로 영상과 명령을 주고받으므로 코드에서 주소만 바꾸면 됩니다.</p>
+            <ol class="work-list">
+                <li>
+                    <strong>가상 자동차를 받아 코드와 같은 폴더에 풉니다</strong>
+                    <p>압축을 풀면 <code>virtual_car.py</code>, <code>virtual_car.dll</code>, <code>donkey.npz</code> 세 파일이 나옵니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/virtual_car.zip" download>가상 자동차 (zip)</a></div>
+                </li>
+                <li>
+                    <strong>Anaconda Prompt에서 가상 자동차를 켭니다</strong>
+                    <p>아래 명령어를 차례로 입력합니다. 위에서 본 코스 창이 뜨면 켜진 것입니다.</p>
+                    <div style="background: #333; color: #f1f1f1; padding: 15px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 0.85em; overflow-x: auto;">
+                        conda activate <span style="color: #ffcc00; font-weight: bold;">drive_env</span><br>
+                        cd <span style="color: #999;">코드를 둔 폴더</span><br>
+                        python virtual_car.py
+                    </div>
+                </li>
+                <li><strong>코드의 주소를 127.0.0.1로 바꿔 실행합니다</strong><p>코드 위쪽의 <code>HOST_CAM = '192.168.0.60'</code>을 <code>HOST_CAM = '127.0.0.1'</code>로 바꿉니다. 나머지는 진짜 자동차와 똑같이 실습합니다. 자율주행 코드가 쓰는 속도(진짜 자동차에서 시리얼 모니터로 정하는 값)는 코스 창 아래 칸에서 바꿉니다. 처음 값은 420입니다.</p></li>
+                <li><strong>다 쓰면 코스 창을 닫습니다</strong><p>길을 벗어나면 코스 창의 <b>[출발 위치로]</b>(키보드 R)를 누릅니다. 창을 닫거나 <b>[끄기]</b>를 누르면 가상 자동차가 꺼집니다.</p></li>
+            </ol>
+            <p class="note">「80번 포트를 다른 프로그램이 쓰고 있다」는 창이 나오면 그 프로그램을 끄고 다시 실행하세요. 코스와 카메라, 바퀴 움직임은 스튜디오와 웹 버전의 가상 자동차와 같습니다.</p>
+        </section>
+
+        <section class="ml-card">
             <h2>3. 차례로 실습하기</h2>
-            <p>코드를 한 폴더에 받아 차례로 실행합니다.</p>
+            <p>코드를 한 폴더에 받아 차례로 실행합니다. 커널은 <b>drive_env</b>를 고릅니다. 자율주행 코드는 같은 폴더에서 가장 최근에 학습한 <code>model_SPEED_날짜.h5</code>를 씁니다.</p>
             <ol class="work-list">
                 <li>
                     <strong>조이스틱 주행 데이터 수집</strong>

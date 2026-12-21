@@ -152,19 +152,19 @@ export class VirtualCar {
   }
 }
 
-// 위에서 본 작은 지도
+// 위에서 본 작은 지도. colors: { floor, paper, line, soft, accent } (화면 테마의 색)
 export function drawMap(canvas, car, colors) {
   const ratio = devicePixelRatio || 1, width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height) return;
   if (canvas.width !== Math.round(width * ratio)) { canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio); }
   const paper = canvas.getContext('2d'), [left, top, wide, high] = PAPER, scale = Math.min(canvas.width / wide, canvas.height / high);
   paper.setTransform(1, 0, 0, 1, 0, 0);
-  paper.fillStyle = '#d6c9b0'; // 바닥
+  paper.fillStyle = colors.floor; // 바닥
   paper.fillRect(0, 0, canvas.width, canvas.height);
   paper.setTransform(scale, 0, 0, scale, canvas.width / 2 - (left + wide / 2) * scale, canvas.height / 2 - (top + high / 2) * scale);
-  paper.fillStyle = '#fff';
+  paper.fillStyle = colors.paper;
   paper.fillRect(...PAPER);
-  drawLines(paper, '#222');
+  drawLines(paper, colors.line);
   const [[x, y], [nx, ny]] = [ROUTE[0], ROUTE[6]], at = car ?? { x, y, angle: Math.atan2(ny - y, nx - x) };
   paper.translate(at.x, at.y);
   paper.rotate(at.angle);

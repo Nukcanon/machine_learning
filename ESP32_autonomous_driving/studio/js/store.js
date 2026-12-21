@@ -33,7 +33,8 @@ async function write(stores, work) {
   const tx = db.transaction(stores, 'readwrite');
   const ended = new Promise((done, fail) => {
     tx.oncomplete = done;
-    tx.onerror = tx.onabort = () => fail(friendly(tx.error));
+    // 실패한 요청의 오류가 원인(용량 초과 등)이다. tx.error는 비어 있을 수 있다
+    tx.onerror = tx.onabort = (event) => fail(friendly(event.target?.error ?? tx.error));
   });
   ended.catch(() => {});
   let result;
@@ -51,7 +52,10 @@ function friendly(error) {
   if (error?.name === 'QuotaExceededError') {
     return Object.assign(new Error('저장 공간이 부족합니다. [사진 관리]에서 쓰지 않는 폴더를 내보낸 뒤 지우세요.'), { name: 'QuotaExceededError' });
   }
-  return error ?? new Error('저장하지 못했습니다. 다시 시도하세요.');
+  if (!error || error instanceof DOMException) { // 브라우저의 영어 오류는 이름만 덧붙인다
+    return Object.assign(new Error(`저장하지 못했습니다. 다시 시도하세요.${error?.name ? ` (${error.name})` : ''}`), { name: error?.name ?? 'Error' });
+  }
+  return error;
 }
 
 const all = (folder) => IDBKeyRange.bound([folder], [folder, []]);
@@ -121,6 +125,7 @@ export async function photoList(name) { // 사진 내용은 필요할 때 읽히
 export async function removePhotos(name, files) {
   return write(['folders', 'photos'], async (folders, photos) => {
     const folder = await value(folders.get(name));
+    if (!folder) return null; // 이미 지운 폴더
     for (const file of files) {
       const old = await value(photos.get([name, file]));
       if (!old) continue;
@@ -159,6 +164,8 @@ export async function getModel(name) {
   if (!model) throw new Error('모델이 없습니다. 다른 모델을 고르세요.');
   return { ...model, weights: await read('weights', (s) => s.get(name)) };
 }
+
+export const modelInfo = (name) => read('models', (s) => s.get(name)); // 가중치 없이 정보만
 
 export const removeModel = (name) => write(['models', 'weights'], async (models, weights) => { models.delete(name); weights.delete(name); });
 

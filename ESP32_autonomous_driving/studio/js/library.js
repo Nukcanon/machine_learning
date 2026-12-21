@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { makeZip, readZip } from './zip.js';
 import { fromFile } from './aidr.js';
 import { runner } from './runner.js';
+import { SCHEMA, MASK_KEYS, cfg, settings, clean } from './settings.js';
 import { h, button, link, equal, row, notice, openDialog, toast, download, size, when } from './ui.js';
 
 const { DIRECTIONS, FOLDERS, total } = store;
@@ -10,8 +11,12 @@ const KIND = { direction: '방향', speed: '속도·방향' };
 const MODEL = { CNN: 'CNN', SPEED: '속도·방향 CNN', ESP32: '단독 주행용 CNN' };
 const TRAIN = { CNN: 'CNN 학습', SPEED: '속도·방향 CNN 학습', ESP32: '단독 주행용 CNN 학습' };
 const CSV = { direction: '0_road_labels.csv', speed: '0_joystick_labels.csv' };
+const FEW = 32; // 이보다 적은 방향은 학습 코드(cnn_training.js)가 뺀다
 
-const countText = (folder) => (folder.kind === 'speed' ? `${total(folder)}장` : DIRECTIONS.map((n, i) => (folder.counts[i] ? `${n} ${folder.counts[i]}` : '')).filter(Boolean).join(' · ') || '사진 없음');
+// 직진·오른쪽·왼쪽은 0장이어도 보인다
+const countText = (folder) => (folder.kind === 'speed' ? `${total(folder)}장` : DIRECTIONS.map((n, i) => (folder.counts[i] || i < 3 ? `${n} ${folder.counts[i]}` : '')).filter(Boolean).join(' · '));
+// 학습에서 빠질 방향(직진·오른쪽·왼쪽 가운데)
+const fewWays = (folder) => (folder?.kind === 'direction' ? [0, 1, 2].filter((i) => folder.counts[i] < FEW).map((i) => DIRECTIONS[i]) : []);
 
 // ---------------------------------------------------------
 // 가져오기와 내보내기 (exe와 같은 폴더·파일·CSV)
@@ -26,6 +31,33 @@ async function exportFolder(folder, say) {
   ];
   const zip = await makeZip(files, (done, all) => say(`내보내는 중 ${done}/${all}`));
   download(zip, `${folder.name}.zip`);
+}
+
+// 폴더 하나를 zip으로 내보낸다(사진 모으기를 마친 뒤의 알림에서)
+let exporting = false;
+export async function exportPhotos(name) {
+  if (exporting) return;
+  exporting = true;
+  try {
+    const folder = await store.getFolder(name);
+    if (!folder) throw new Error('폴더가 없습니다. [사진 관리]에서 확인하세요.');
+    toast('사진을 내보내는 중');
+    await exportFolder(folder, () => {});
+    toast(`${name} 폴더를 내보냈습니다.`);
+  } catch (error) { notice('사진 내보내기', '사진을 내보내지 못했습니다.', error.message); } finally { exporting = false; }
+}
+
+// 사진을 모을 때와 지금의 카메라 화면 설정(뒤집기·가리기)이 다르면 알리고 맞출지 묻는다. who: '학습한 사진', '이 폴더의 사진'
+// 설치판(board.py view_text)과 같은 말로 보인다
+const viewText = (view) => [...MASK_KEYS.filter((k) => k.startsWith('flip') && view[k]).map((k) => SCHEMA[k].label),
+  ...MASK_KEYS.filter((k) => !k.startsWith('flip') && view[k]).map((k) => `${SCHEMA[k].label} ${view[k]}`)].join(', ') || '뒤집기·가리기 없음';
+export async function matchMask(mask, who) {
+  const keys = MASK_KEYS.filter((k) => mask && k in mask && clean(k, mask[k]) !== cfg[k]);
+  if (!keys.length) return;
+  const saved = { ...settings.mask(), ...Object.fromEntries(MASK_KEYS.filter((k) => k in mask).map((k) => [k, clean(k, mask[k])])) };
+  const yes = await notice('카메라 화면 설정', `${who}과 지금의 카메라 화면 설정이 다릅니다.`,
+    `${who}: ${viewText(saved)}\n지금 설정: ${viewText(settings.mask())}\n설정이 다르면 모델이 길을 잘 찾지 못합니다.`, `${who}과 같게`, false, '지금 설정으로');
+  if (yes) { settings.update(saved); toast('카메라 화면 설정을 맞췄습니다.'); }
 }
 
 function parseCsv(text) {
@@ -144,13 +176,19 @@ export async function chooseFolder(kind, resume = false) {
   const title = resume ? '이어서 모을 폴더' : kind === 'speed' ? '학습할 속도·방향 사진 폴더' : '학습할 사진 폴더';
   return openDialog(title, '', (body, footer, close) => {
     const note = h('span.soft.grow'), say = sayIn(note), place = h('div.stack'), ok = button(resume ? '이어서 모으기' : '학습 시작', () => close(place.list?.chosen), 'main');
+    const warn = () => { // 학습에서 빠질 방향이 있으면 알린다
+      const few = resume ? [] : fewWays(place.list?.chosen);
+      say(few.length ? `${few.join('·')} 사진이 ${FEW}장보다 적어 학습에서 빠집니다. 세 방향을 고루 모으세요.` : '', few.length > 0);
+    };
     const show = async (chosen) => {
       const list = (await store.folderList()).filter((f) => f.kind === kind && (resume || total(f)));
       place.replaceChildren();
       if (list.length) {
         place.list = pickList(list, folderLine, close);
         if (chosen) place.list.select((f) => f.name === chosen);
+        place.list.addEventListener('pick', warn);
         place.append(place.list);
+        warn();
       } else {
         place.list = null;
         place.append(h('div.card.empty', {}, resume ? '모아 둔 폴더가 없습니다.' : `${KIND[kind]} 학습용 사진이 없습니다.\n2단계 「사진 모으기」에서 모으거나, 전에 모은 폴더를 가져오세요.`));
@@ -278,7 +316,7 @@ export function photoManager(opened) {
 // ---------------------------------------------------------
 const tfjsFiles = (m) => [
   ['model.json', JSON.stringify({ format: 'layers-model', generatedBy: 'AI 자율주행 스튜디오', modelTopology: m.topology, weightsManifest: [{ paths: ['weights.bin'], weights: m.specs }] })],
-  ['weights.bin', m.weights], ['info.json', JSON.stringify({ kind: m.kind, created: m.created })]];
+  ['weights.bin', m.weights], ['info.json', JSON.stringify({ kind: m.kind, created: m.created, ...m.info })]]; // info: 학습한 폴더, 카메라 화면 설정, 배운 방향
 
 export async function exportModel(name) {
   try {
@@ -299,11 +337,13 @@ async function importModel(file) {
   if (!/\.zip$/i.test(file.name)) throw new Error('내보낸 모델 파일(.zip, .bin)을 고르세요.');
   const files = new Map((await readZip(file)).map((f) => [f.path.split('/').at(-1), f])), text = async (key) => JSON.parse(await (await files.get(key).open()).text());
   if (!files.has('model.json') || !files.has('weights.bin')) throw new Error('모델 파일이 아닙니다. [모델 관리]에서 내보낸 zip을 고르세요.');
-  const main = await text('model.json'), kind = files.has('info.json') ? (await text('info.json')).kind : '';
+  const main = await text('model.json'), info = files.has('info.json') ? await text('info.json') : {}, kind = info.kind ?? '';
   const specs = main.weightsManifest?.flatMap((m) => m.weights) ?? [], weights = await (await files.get('weights.bin').open()).arrayBuffer();
   const need = specs.reduce((sum, w) => sum + w.shape.reduce((a, b) => a * b, 1) * 4, 0);
   if (!(kind in MODEL) || kind === 'ESP32' || !main.modelTopology || need !== weights.byteLength) throw new Error('모델 파일이 손상되었거나 이 실습의 모델이 아닙니다.');
-  return store.saveModel(kind, { topology: main.modelTopology, specs, weights }, {}, name);
+  const mask = info.mask && typeof info.mask === 'object' ? Object.fromEntries(MASK_KEYS.filter((k) => k in info.mask).map((k) => [k, clean(k, info.mask[k])])) : null;
+  const ways = Array.isArray(info.ways) && info.ways.length === 4 && info.ways.every((w) => typeof w === 'boolean') ? info.ways : null; // 배운 방향
+  return store.saveModel(kind, { topology: main.modelTopology, specs, weights }, { ...(mask && { mask, folder: String(info.folder ?? '') }), ...(ways && { ways }) }, name);
 }
 
 function importModelButton(say, done) {

@@ -1,12 +1,13 @@
 // 학생 코드에서 쓰는 부품 (작업자 안에서 돈다)
-import { LIBS, fetchLib } from './libs.js';
+import { fetchLib } from './libs.js';
 import * as store from './store.js';
 import { toFile, fromFile } from './aidr.js';
 
 const cfg = {};
-const controls = { direction: -1, joystick: { x: 0, y: 0 }, driving: false, saving: true, finish: false, learning: false, upload: false };
+const controls = { direction: -1, joystick: { x: 0, y: 0 }, stop: false, driving: false, saving: true, finish: false, learning: false, upload: false };
 const waiting = new Map();
-let asked = 0, tf = null, folder = null;
+let asked = 0, tf = null, folder = null, learned = null; // learned: 학습에 쓴 사진 폴더와 그 폴더의 카메라 화면 설정
+let taught = null; // 방향 모델이 배운 방향 [직진, 오른쪽, 왼쪽, 정지] (비중이 0이면 배우지 않음)
 
 const post = (type, data = {}, move = []) => postMessage({ type, ...data }, move);
 const ask = (what, data = {}) => new Promise((done, fail) => { waiting.set(++asked, { done, fail }); post('ask', { id: asked, what, data }); });
@@ -170,10 +171,21 @@ const car = {
 // 화면
 // ---------------------------------------------------------
 const screen = {
-  show(photo) { const data = photo.data.slice(); post('show', { width: photo.width, height: photo.height, data }, [data.buffer]); },
+  show(photo) { // 흑백·RGB 사진도 화면에 그릴 수 있게 RGBA로 바꾼다
+    const { width, height, channels, data } = photo;
+    let pixels;
+    if (channels === 4 && data instanceof Uint8ClampedArray) pixels = data.slice();
+    else {
+      pixels = new Uint8ClampedArray(width * height * 4).fill(255);
+      for (let p = 0, at = 0; at < pixels.length; p += channels, at += 4) for (let c = 0; c < 3; c++) pixels[at + c] = data[p + (channels >= 3 ? c : 0)];
+    }
+    post('show', { width, height, data: pixels }, [pixels.buffer]);
+  },
   status: (text) => post('status', { text }),
+  warn: (text) => post('warn', { text: String(text) }), // 실습 화면 위쪽 띠에 알림
   result: (values, ms = 0) => post('result', { values: Array.from(values), ms }),
   epoch(epoch, r) {
+    if (r.again) return; // 새로 학습한 것이 없는 에폭
     print(`에폭 ${epoch}  오차 ${r.loss.toFixed(4)}  ${r.word} ${r.score.toFixed(4)}  검증 오차 ${r.checkLoss.toFixed(4)}  검증 ${r.word} ${r.checkScore.toFixed(4)}`);
     post('epoch', { epoch, result: r });
   },
@@ -208,6 +220,7 @@ const photos = {
   // 찍은 시간 순서로 불러온다. prepare는 사진을 모델에 넣을 크기로 바꾸는 함수
   async load(name, prepare) {
     const list = (await store.photoList(name)).filter((p) => p.label !== 4); // 후진은 학습하지 않음
+    learned = { folder: name, mask: (await store.getFolder(name))?.mask ?? null };
     const ready = new Array(list.length);
     let next = 0, done = 0;
     const work = async () => {
@@ -231,7 +244,7 @@ const photos = {
 // ---------------------------------------------------------
 // 학습과 판단 (TensorFlow.js)
 // ---------------------------------------------------------
-const DEVICES = { webgpu: '그래픽(WebGPU)', webgl: '그래픽(WebGL)', wasm: 'CPU(WebAssembly)', cpu: 'CPU' };
+const DEVICES = { webgpu: '그래픽(WebGPU)', webgl: '그래픽(WebGL)', cpu: 'CPU' };
 
 async function addLib(key) {
   const url = await fetchLib(key);
@@ -284,17 +297,14 @@ export async function startTensorflow() {
   tf = self.tf;
   tf.enableProdMode();
   const learn = controls.learning;
-  const order = !learn ? ['webgl', 'webgpu', 'wasm', 'cpu'] : cfg.device === 'auto' ? ['webgpu', 'webgl', 'cpu'] : [cfg.device, 'webgl', 'cpu'];
+  // WebAssembly 장치는 .wasm 파일을 내용 확인(무결성 검사) 없이 받아야 해서 쓰지 않는다
+  const order = !learn ? ['webgl', 'webgpu', 'cpu'] : cfg.device === 'auto' ? ['webgpu', 'webgl', 'cpu'] : [cfg.device, 'webgl', 'cpu'];
   let device = '';
   for (const name of new Set(order)) {
     try {
       if (name === 'webgpu') {
         if (!(await navigator.gpu?.requestAdapter())) continue;
         await addLib('tfWebgpu');
-      }
-      if (name === 'wasm') {
-        await addLib('tfWasm');
-        tf.wasm.setWasmPaths(LIBS.tfWasm.files);
       }
       if (name === 'webgl') tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 256 * 1024 * 1024); // 다 쓴 그래픽 메모리를 돌려줌
       if (await tf.setBackend(name) && await works(learn)) { device = name; break; }
@@ -334,6 +344,7 @@ const things = new Set();
 class Trainer {
   constructor(model, { rate = 0.001, weights = [1, 1, 1, 1], goal = 'label' } = {}) {
     Object.assign(this, { model, weights, goal, best: null, waited: 0, total: 0, told: 0 });
+    if (goal === 'label') taught = weights.map((w) => w > 0);
     this.optimizer = tf.train.adam(rate);
     this.word = goal === 'label' ? '정확도' : '차이';
     this.clear();
@@ -382,6 +393,8 @@ class Trainer {
   // 검증 사진으로 채점하고, 지금까지 가장 좋은 모델이면 기억한다
   async check(list) {
     if (!list.length) throw new Error('검증할 사진이 없습니다. 방향마다 사진을 더 모으세요.');
+    // 이번 에폭에 학습한 묶음이 없으면([학습 마치기]를 바로 누름) 앞 에폭의 결과를 그대로 쓴다
+    if (!this.sum.count && this.last) return { ...this.last, again: true };
     let loss = 0, score = 0, weight = 0;
     for (const batch of makeBatches(list, 32, false)) {
       const [a, b] = tf.tidy(() => this.measure(batch, false));
@@ -394,7 +407,9 @@ class Trainer {
     }
     const { sum } = this;
     const result = { word: this.word, loss: sum.loss / sum.count, score: sum.score / sum.weight, checkLoss: loss / list.length, checkScore: score / weight };
+    if (!sum.count) Object.assign(result, { loss: result.checkLoss, score: result.checkScore }); // 첫 에폭부터 학습한 묶음이 없음
     this.clear();
+    this.last = result;
     const rank = this.goal === 'label' ? result.checkScore : -result.checkLoss;
     if (!this.best || rank > this.best.rank) {
       this.best?.weights.forEach((w) => w.dispose());
@@ -455,7 +470,7 @@ const models = {
     out.dispose();
     blank.dispose();
     model.savedName = name;
-    post('model', { name });
+    post('model', { name, ways: Array.isArray(saved.info?.ways) ? saved.info.ways : null });
     return model;
   },
   async save(model, kind) {
@@ -468,7 +483,7 @@ const models = {
         return { modelArtifactsInfo: { dateSaved: new Date(), modelTopologyType: 'JSON' } };
       }));
     }
-    const { name } = await store.saveModel(kind, data);
+    const { name } = await store.saveModel(kind, data, { ...learned, ...(taught && { ways: taught }) }); // 학습한 사진 폴더, 카메라 화면 설정, 배운 방향을 함께 기록
     print(`모델을 저장했습니다: ${name}`);
     post('modelSaved', { name, kind });
     return name;

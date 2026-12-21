@@ -24,16 +24,20 @@ async function drive() {
     const { x, y } = controls.joystick; // 오른쪽 +, 앞 +
     let command, name, speed;
 
+    // 0. 정지 ([정지] 단추나 스페이스 바를 누르는 동안): 정지 사진으로 저장
+    if (controls.stop) [command, name, speed, way] = ['stop', '정지', 0, 3];
     // 1. 전진과 회전 (위로 밈)
-    if (y > 0.15) {
+    else if (y > 0.15) {
       if (x < -0.3) [command, name, speed, way] = ['L', '왼쪽', mapSpeed(x), 2];
       else if (x > 0.3) [command, name, speed, way] = ['R', '오른쪽', mapSpeed(x), 1];
       else [command, name, speed, way] = ['F', '직진', mapSpeed(y), 0];
     }
     // 2. 후진 (아래로 당김)
     else if (y < -0.15) [command, name, speed, way] = ['B', '후진', mapSpeed(y), -1];
-    // 3. 정지 (가운데)
+    // 3. 멈춤 (가운데): 저장하지 않음
     else [command, name, speed, way] = ['stop', '정지', 0, -1];
+
+    if (speed === 0 && way !== 3) way = -1; // 살짝 밀어 서 있는 사진은 저장하지 않음 (최저 속도가 0일 때)
 
     car.send(speed ? `${command},${speed}` : 'stop');
     screen.status(speed ? `${name} ${speed}` : name);

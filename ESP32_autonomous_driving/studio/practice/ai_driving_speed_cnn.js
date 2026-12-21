@@ -40,6 +40,7 @@ function carCommand(steer, speed) {
 async function judge(photo) {
   const start = performance.now();
   let [steer, speed] = await predict(model, prepare(photo));
+  if (speed < 0.08 && Math.abs(steer) <= 0.3) [steer, speed] = [0, 0]; // 아주 느리고 거의 곧으면 정지 (펌웨어는 작은 속도에도 바퀴를 굴림)
   steer = Math.min(Math.max(steer * cfg.steer_scale / 100, -1), 1);
   speed = Math.min(Math.max(speed * cfg.speed_scale / 100, 0), 1);
   screen.result([steer, speed], performance.now() - start);

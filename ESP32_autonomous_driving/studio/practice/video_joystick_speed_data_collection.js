@@ -39,8 +39,9 @@ async function drive() {
   while (true) {
     steer = cutCenter(controls.joystick.x) * cfg.steer_limit / 100;
     speed = cutCenter(controls.joystick.y) * cfg.speed_limit / 100;
+    if (controls.stop) [steer, speed] = [0, 0]; // [정지] 단추나 스페이스 바를 누르는 동안
     car.send(carCommand(steer, speed));
-    screen.status(`꺾기 ${Math.round(steer * 100)}%   속도 ${Math.round(speed * 100)}%`);
+    screen.status(controls.stop ? '정지' : `꺾기 ${Math.round(steer * 100)}%   속도 ${Math.round(speed * 100)}%`);
     await sleep(50);
   }
 }
@@ -51,14 +52,15 @@ async function drive() {
 async function watch() {
   let count = 0;
   while (true) {
-    const now = { steer, speed }; // 사진을 요청한 순간의 값
+    const stop = controls.stop; // [정지]를 누르고 있으면 속도 0, 꺾기 0인 정지 사진
+    const now = stop ? { steer: 0, speed: 0 } : { steer, speed }; // 사진을 요청한 순간의 값
     const photo = adjust(await car.photo());
     screen.show(photo);
 
-    // 멈춤과 후진은 저장하지 않음
+    // 그냥 멈춤과 후진은 저장하지 않음
     const moving = now.speed > 0 || (now.speed === 0 && now.steer !== 0);
     count++;
-    if (controls.saving && moving && count % cfg.save_every === 0) {
+    if (controls.saving && (moving || stop) && count % cfg.save_every === 0) {
       await photos.save(photo, now);
     }
   }

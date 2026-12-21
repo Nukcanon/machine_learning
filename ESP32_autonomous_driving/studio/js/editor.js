@@ -10,12 +10,15 @@ export class CodePanel {
     this.original = '';
     this.value = '';
     this.loading = Promise.resolve();
+    this.failed = false; // 코드를 불러오지 못함: 실행·저장하지 않는다
     this.state = h('span.soft.grow', { role: 'status' });
     this.reset = link('처음 코드로 되돌리기', () => this.restore());
+    this.retry = link('다시 불러오기', () => this.open(this.name));
+    this.retry.hidden = true;
     this.area = h('textarea', { spellcheck: false, 'aria-label': '코드', oninput: () => this.changed(this.area.value) });
     this.box = h('div.editor', {}, this.area);
     this.log = h('pre.console', { tabIndex: 0, 'aria-label': '출력' });
-    this.node = h('div.stack.grow', { hidden: true, style: 'min-height: 0; display: flex' }, h('div.row', {}, this.state, this.reset), this.box, this.log);
+    this.node = h('div.stack.grow', { hidden: true, style: 'min-height: 0; display: flex' }, h('div.row', {}, this.state, this.reset, this.retry), this.box, this.log);
     settings.addEventListener('change', () => this.look());
     addEventListener('pagehide', () => this.store());
   }
@@ -23,18 +26,47 @@ export class CodePanel {
   // 파일을 읽는 중이면 끝날 때까지 기다린다
   async text() { await this.loading; await this.store(); return this.value; }
 
+  // 다 불러온 뒤에 이름을 바꾼다. 못 불러오면 내용을 비우고 실행·저장을 막는다
   open(name) {
     this.loading = this.loading.then(async () => {
       await this.store();
+      this.lock(true);
+      this.retry.hidden = true;
+      this.state.textContent = '코드를 불러오는 중';
+      this.state.className = 'soft grow';
+      let text = null;
+      try {
+        const reply = await fetch(new URL(`../practice/${name}.js`, import.meta.url), { signal: AbortSignal.timeout(20000) });
+        if (reply.ok) text = await reply.text();
+      } catch { /* 아래에서 안내 */ }
+      const mine = text === null ? undefined : await getCode(name).catch(() => undefined);
+      clearTimeout(this.timer);
+      this.dirty = false;
       this.name = name;
-      const reply = await fetch(new URL(`../practice/${name}.js`, import.meta.url)).catch(() => null);
-      if (!reply?.ok) { this.state.textContent = '코드를 불러오지 못했습니다. 페이지를 새로 고치세요.'; this.state.className = 'warn grow'; return; }
-      this.original = (await reply.text()).replace(/\r\n/g, '\n').trimEnd();
-      const mine = await getCode(name).catch(() => undefined);
-      this.put(mine ?? this.original);
       this.clear();
+      if (text === null) {
+        this.failed = true;
+        this.original = '';
+        this.put('');
+        this.state.textContent = '코드를 불러오지 못했습니다. 인터넷 연결을 확인하고 [다시 불러오기]를 누르세요.';
+        this.state.className = 'warn grow';
+        this.reset.hidden = true; // 이 자리에 [다시 불러오기]
+        this.retry.hidden = false;
+        return;
+      }
+      this.failed = false;
+      this.reset.hidden = false;
+      this.original = text.replace(/\r\n/g, '\n').trimEnd();
+      this.put(mine ?? this.original);
+      this.lock(false);
     });
     return this.loading;
+  }
+
+  lock(on) { // 불러오는 동안과 못 불러왔을 때는 고치지 못하게
+    this.locked = on;
+    this.area.readOnly = on;
+    this.mirror?.setOption('readOnly', on);
   }
 
   put(text) {
@@ -63,7 +95,7 @@ export class CodePanel {
 
   async store() {
     clearTimeout(this.timer);
-    if (!this.dirty) return;
+    if (!this.dirty || this.failed) return;
     this.dirty = false;
     try { await (this.value === this.original ? removeCode(this.name) : saveCode(this.name, this.value)); } catch (error) {
       this.dirty = true;
@@ -89,7 +121,7 @@ export class CodePanel {
       const CodeMirror = await loadEditor();
       const comment = (cm) => cm.toggleComment({ indent: true });
       this.mirror = CodeMirror((node) => this.area.replaceWith(node), {
-        value: this.value, mode: 'javascript', lineNumbers: cfg.line_numbers, matchBrackets: true, autoCloseBrackets: true, tabSize: 2, indentUnit: 2, viewportMargin: 30,
+        value: this.value, readOnly: Boolean(this.locked), mode: 'javascript', lineNumbers: cfg.line_numbers, matchBrackets: true, autoCloseBrackets: true, tabSize: 2, indentUnit: 2, viewportMargin: 30,
         extraKeys: { 'Ctrl-/': comment, Tab: (cm) => (cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('  ', 'end')), 'Shift-Tab': (cm) => cm.indentSelection('subtract'), Esc: (cm) => cm.getInputField().blur() },
       });
       this.mirror.getInputField().setAttribute('aria-label', '코드. Esc를 누르면 편집기에서 나갑니다');

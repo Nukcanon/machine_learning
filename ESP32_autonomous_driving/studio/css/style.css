@@ -92,6 +92,7 @@ select { height: var(--control); padding: 0 1.9rem 0 .65rem; background: var(--f
 select:hover { border-color: var(--accent); }
 option { background: var(--panel); color: var(--ink); }
 .check { display: inline-flex; align-items: center; gap: .55rem; padding: .2rem 0; cursor: pointer; }
+.check.off { color: var(--soft); cursor: default; }
 .check input { appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0; border: 1px solid var(--soft); border-radius: 4px; background: var(--field) center / 85% no-repeat; cursor: pointer; }
 .check input:hover { border-color: var(--accent); }
 .check input:checked { background-color: var(--accent); border-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5'/%3E%3C/svg%3E"); }
@@ -185,13 +186,15 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 1.15rem; heig
 .pad:hover { background: var(--hover); }
 .pad.halt { background: var(--stop); }
 .pad.halt:hover { background: var(--stop-hover); }
-.pad.down { background: var(--press); color: var(--press-ink); }
+.pad.down, .pad.down:hover { background: var(--press); color: var(--press-ink); }
 .pad svg { width: .95rem; height: .95rem; }
 .pad[data-way='0'] { grid-area: 1 / 2; }
 .pad[data-way='2'] { grid-area: 2 / 1; }
 .pad[data-way='3'] { grid-area: 2 / 2; }
 .pad[data-way='1'] { grid-area: 2 / 3; }
 .pad[data-way='4'] { grid-area: 3 / 2; }
+.controls.joy { flex-direction: column; gap: .4rem; }
+.joy .pad { width: 10.5rem; } /* 키보드 단추와 같은 크기 */
 .stick { width: clamp(10.5rem, 26vh, 21rem); aspect-ratio: 1; touch-action: none; cursor: grab; display: block; user-select: none; }
 .stick:active { cursor: grabbing; }
 .stick .base { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
@@ -253,6 +256,7 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 1.15rem; heig
 .banner { position: absolute; inset: 0 0 auto; z-index: 5; box-shadow: 0 6px 20px rgb(0 0 0 / .18); display: flex; align-items: center; gap: .8rem; padding: .6rem .9rem; border-radius: var(--radius); background: var(--warn-soft); border: 1px solid var(--warn); }
 .banner p { flex: 1; white-space: pre-line; }
 .banner b { color: var(--warn); }
+.banner.note { background: var(--accent-soft); border-color: var(--accent); } /* 안내(오류가 아님) */
 .toasts { position: fixed; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .5rem; z-index: 20; pointer-events: none; border: 0; background: none; padding: 0; margin: 0; inset: 1.1rem auto auto 50%; overflow: visible; }
 .toast { padding: .6rem 1.2rem; border-radius: var(--radius); background: var(--ink); color: var(--panel); animation: rise .18s ease-out; max-width: 80vw; }
 @keyframes rise { from { opacity: 0; transform: translateY(-8px); } }

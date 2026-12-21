@@ -9,7 +9,13 @@ function prepare(photo) {
 }
 
 const folder = await photos.choose('speed');
-const data = await photos.load(folder, prepare); // 찍은 시간 순서
+let data = await photos.load(folder, prepare); // 찍은 시간 순서
+
+// 정지 사진(속도 0, 꺾기 0)은 [정지도 배우기]를 켜고 32장 이상일 때만 학습
+const isStop = (photo) => photo.speed === 0 && photo.steer === 0;
+const stops = data.filter(isStop).length;
+if (!cfg.learn_stop || stops < 32) data = data.filter((photo) => !isStop(photo));
+if (cfg.learn_stop && stops < 32) screen.warn(`정지 사진을 ${32 - stops}장 더 모으세요. 이번에는 정지를 빼고 학습합니다.`);
 
 // ---------------------------------------------------------
 // 2. 학습, 검증, 시험으로 나누기

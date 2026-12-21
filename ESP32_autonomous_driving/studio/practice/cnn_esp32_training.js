@@ -11,12 +11,24 @@ function prepare(photo) {
 const folder = await photos.choose('direction');
 let data = await photos.load(folder, prepare); // 찍은 시간 순서
 
-// 사진이 32장보다 적은 방향은 빼고 학습
 const names = ['직진', '오른쪽', '왼쪽', '정지'];
 const countOf = (list, label) => list.filter((photo) => photo.label === label).length;
-const few = [0, 1, 2, 3].filter((label) => countOf(data, label) < 32);
-data = data.filter((photo) => !few.includes(photo.label));
+const stops = countOf(data, 3);
+
+// 정지는 [정지도 배우기]를 켰을 때만 학습
+const ways = cfg.learn_stop ? [0, 1, 2, 3] : [0, 1, 2];
+
+// 사진이 32장보다 적은 방향은 빼고 학습
+const few = ways.filter((label) => countOf(data, label) < 32);
+data = data.filter((photo) => ways.includes(photo.label) && !few.includes(photo.label));
 if (few.length) print(`32장보다 적어 뺀 방향: ${few.map((label) => names[label]).join(', ')}`);
+
+// 빠진 방향이 있으면 화면 위에 알림
+const lost = few.filter((label) => label < 3).map((label) => names[label]);
+const notes = [];
+if (lost.length) notes.push(`${lost.join(', ')} 사진이 32장보다 적어 빼고 학습합니다. 단독 주행은 직진·오른쪽·왼쪽을 고루 모아야 잘 달립니다.`);
+if (few.includes(3)) notes.push(`정지 사진을 ${32 - stops}장 더 모으세요. 이번에는 정지를 빼고 학습합니다.`);
+if (notes.length) screen.warn(notes.join(' '));
 
 // ---------------------------------------------------------
 // 2. 학습, 검증, 시험으로 나누기

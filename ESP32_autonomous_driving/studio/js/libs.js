@@ -11,11 +11,6 @@ export const LIBS = {
     name: 'TensorFlow.js WebGPU', url: CDN + '@tensorflow/tfjs-backend-webgpu@4.22.0/dist/tf-backend-webgpu.min.js',
     hash: 'sha384-0cz8Hmjyhn7MyeyzI7MSTOuEdxiSNiwpDDPakM6XjdtC/Fb5/qRxkmLrTJROQqjQ',
   },
-  tfWasm: {
-    name: 'TensorFlow.js WebAssembly', url: CDN + '@tensorflow/tfjs-backend-wasm@4.22.0/dist/tf-backend-wasm.min.js',
-    hash: 'sha384-8zJmraBl5B7v26aoZux6x4HhlWKyW2wD1RVC4LUkQxHS99ATPEvmsTL6D44t0Acv',
-    files: CDN + '@tensorflow/tfjs-backend-wasm@4.22.0/dist/',
-  },
   esptool: {
     name: 'esptool-js', url: CDN + 'esptool-js@0.5.7/bundle.js',
     hash: 'sha384-8UdOBN5+WEnnfWwWUOSHscYEs1aRn70lqLdyDcyrMzruHDDf27JniTlN2wbsPIve',
@@ -37,6 +32,10 @@ export const LICENSES = [
   ['TensorFlow.js 4.22.0', 'Apache-2.0', 'https://github.com/tensorflow/tfjs', '학습과 판단'],
   ['esptool-js 0.5.7', 'Apache-2.0', 'https://github.com/espressif/esptool-js', '펌웨어 업로드'],
   ['CodeMirror 5.65.21', 'MIT', 'https://codemirror.net/5/', '코드 편집기'],
+  // 아래는 보드에 올리는 펌웨어(firmware 폴더의 bin)에 들어 있다. 펌웨어 코드는 ESP32 core 2.0.17로 빌드한다
+  ['Arduino-ESP32 2.0.17', 'LGPL-2.1', 'https://github.com/espressif/arduino-esp32', '보드 펌웨어'],
+  ['ESP-IDF 4.4', 'Apache-2.0', 'https://github.com/espressif/esp-idf', '보드 펌웨어'],
+  ['esp32-camera', 'Apache-2.0', 'https://github.com/espressif/esp32-camera', 'ESP32-CAM 카메라'],
 ];
 
 export const missing = (name) => new Error(`${name}를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 실행하세요. `

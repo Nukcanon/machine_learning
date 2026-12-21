@@ -76,11 +76,11 @@ export function openDialog(title, size, make, { closable = () => true } = {}) {
   });
 }
 
-// 묻는 창. yes를 주면 [취소]와 함께 묻고, 누르면 true
-export const notice = (title, text, detail = '', yes = '', danger = false) => openDialog(title, 'small', (body, footer, close) => {
+// 묻는 창. yes를 주면 [취소](no)와 함께 묻고, 누르면 true
+export const notice = (title, text, detail = '', yes = '', danger = false, no = '취소') => openDialog(title, 'small', (body, footer, close) => {
   body.append(h('p', {}, h('b', {}, text)));
   if (detail) body.append(h('p.soft', { style: 'white-space: pre-line' }, detail));
-  const group = equal(yes && button('취소', () => close(false)), button(yes || '확인', () => close(true), danger ? 'stop' : 'main'));
+  const group = equal(yes && button(no, () => close(false)), button(yes || '확인', () => close(true), danger ? 'stop' : 'main'));
   group.classList.add('push');
   footer.append(group);
 });
@@ -137,7 +137,7 @@ export function settingsGroup(name, extra) {
   for (const [key, item] of Object.entries(items)) {
     const tip = item.tip || undefined, change = (value) => settings.update({ [key]: value });
     if (item.kind === 'check') {
-      const box = h('input', { type: 'checkbox', onchange: () => change(box.checked) });
+      const box = h('input', { type: 'checkbox', 'data-start': item.start ? '' : undefined, onchange: () => change(box.checked) });
       if (!checks) body.append(checks = h('div.checks.full'));
       const label = h('label.check', { title: tip }, box, item.label);
       if (item.label.length > 12) label.style.gridColumn = '1 / -1';
@@ -243,14 +243,19 @@ export class ResultBars {
       this.lines[1].value.textContent = values ? `${Math.round(speed * 100)}%` : '';
       return;
     }
-    const best = values ? values.indexOf(Math.max(...values)) : -1;
+    // 모델이 배우지 않은 방향(정지를 빼고 학습, 출력이 모자람)은 막대 없이 「배우지 않음」
+    const off = (i) => this.ways?.[i] === false || (values && i >= values.length);
+    const best = values ? values.reduce((b, v, i) => (!off(i) && (b < 0 || v > values[b]) ? i : b), -1) : -1;
     this.lines.forEach((line, i) => {
-      const v = Math.min(Math.max(values?.[i] ?? 0, 0), 1);
+      const v = off(i) ? 0 : Math.min(Math.max(values?.[i] ?? 0, 0), 1);
       line.fill.style.width = v > 0.005 ? `max(${v * 100}%, 10px)` : '0';
-      line.value.textContent = values ? `${Math.round(v * 100)}%` : '';
+      line.value.textContent = !values ? '' : off(i) ? '배우지 않음' : `${Math.round(v * 100)}%`;
       for (const part of [line.name, line.gauge, line.value]) part.classList.toggle('best', i === best);
     });
   }
+
+  // 모델이 배운 방향 [true, true, true, false] (모르면 null)
+  learned(ways) { this.ways = ways; this.set(null); }
 }
 
 // ---------------------------------------------------------

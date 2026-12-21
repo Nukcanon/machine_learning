@@ -36,7 +36,7 @@ class Runner extends EventTarget {
     this.restart = () => this.start(work, code, controls, again + 1);
     if (!again) this.chosen = {};
     this.work = work;
-    this.controls = { direction: -1, joystick: { x: 0, y: 0 }, driving: false, saving: true, finish: false, upload: false, learning: work.screen === 'train', ...controls };
+    this.controls = { direction: -1, joystick: { x: 0, y: 0 }, stop: false, driving: false, saving: true, finish: false, upload: false, learning: work.screen === 'train', ...controls };
     this.set('starting');
     this.tell('begin');
     const wrong = await checkSyntax(code);

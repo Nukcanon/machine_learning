@@ -3,7 +3,7 @@
 // 글자·주석·정규식을 뺀, 실제 코드인 자리만 1로 표시한다.
 function codeMap(text) {
   const map = new Uint8Array(text.length), braces = [];
-  let last = ''; // 바로 앞의 의미 있는 글자나 낱말
+  let last = '', newline = false; // 바로 앞의 의미 있는 글자나 낱말, 그 뒤에 줄이 바뀌었는지
   const regexAfter = /^(?:[([{,;=:?!&|+\-*%^~<>]|return|typeof|case|in|of|void|delete|await|else|do)$/;
   for (let i = 0; i < text.length;) {
     const c = text[i], two = text.slice(i, i + 2);
@@ -22,16 +22,19 @@ function codeMap(text) {
       }
       continue;
     }
-    if (c === '/' && (last === '' || regexAfter.test(last))) {
+    // 블록을 닫는 } 다음 줄 첫머리의 /도 정규식이다
+    if (c === '/' && (last === '' || regexAfter.test(last) || (last === '}' && newline))) {
       let inClass = false;
       for (i++; i < text.length && text[i] !== '\n' && (inClass || text[i] !== '/'); i++) {
         if (text[i] === '\\') i++;
         else if (text[i] === '[') inClass = true;
         else if (text[i] === ']') inClass = false;
       }
-      i++; last = 'x'; continue;
+      i++; last = 'x'; newline = false; continue;
     }
-    if (/\s/.test(c)) { i++; continue; }
+    if (/\s/.test(c)) { if (c === '\n') newline = true; i++; continue; }
+    newline = false;
+    if ((c === '+' || c === '-') && text[i + 1] === c) { map.fill(1, i, i + 2); last = 'x'; i += 2; continue; } // x++ / 2 의 /는 나누기
     const word = /^[\p{L}\p{N}_$]+/u.exec(text.slice(i, i + 80))?.[0];
     map.fill(1, i, i + (word?.length ?? 1));
     if (c === '{') braces.push('{');

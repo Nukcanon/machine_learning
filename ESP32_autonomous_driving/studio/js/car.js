@@ -14,7 +14,7 @@ export function checkAddress(ip) {
   return '집이나 학교 안에서 쓰는 주소(192.168., 10., 172.16~31.)만 연결할 수 있습니다.';
 }
 
-async function permission() { // 'granted', 'prompt', 'denied' 또는 알 수 없음('')
+export async function permission() { // 'granted', 'prompt', 'denied' 또는 알 수 없음('')
   for (const name of ['local-network-access', 'local-network']) {
     try { return (await navigator.permissions.query({ name })).state; } catch { /* 이 브라우저에는 없는 이름 */ }
   }
@@ -132,7 +132,7 @@ class Link extends EventTarget {
   fps = 0;
   running = false;
   car = null;
-  #photo = null; #wanted = []; #count = 0; #since = 0; #command = ''; #at = 0; #round = 0; #timer = 0; #release = null; #ready = [];
+  #photo = null; #wanted = []; #count = 0; #since = 0; #command = ''; #at = 0; #round = 0; #timer = 0; #release = null; #ready = []; #asking = Promise.resolve(); #held = Promise.resolve();
 
   constructor() {
     super();
@@ -200,6 +200,7 @@ class Link extends EventTarget {
       const real = cfg.car_type === 'real', ip = cfg.ip;
       this.set('connecting', real ? `${ip}에 연결하는 중` : '가상 자동차를 준비하는 중');
       let problem = real ? checkAddress(ip) : '';
+      if (!problem && real && typeof AbortSignal.any !== 'function') problem = '이 브라우저 판으로는 자동차에 연결할 수 없습니다.\n브라우저를 최신으로 업데이트하세요.';
       if (!problem && real && !(await this.#alone())) problem = '다른 탭에서 자동차를 사용하고 있습니다. 그 탭의 실습을 멈추세요.';
       if (!mine()) return;
       if (!problem) {
@@ -218,8 +219,7 @@ class Link extends EventTarget {
         this.car = null;
         this.#photo = null;
         problem = was ? '연결이 끊겼습니다.\n자동차 전원과 와이파이를 확인하세요.'
-          : (await permission()) === 'denied' ? '브라우저가 자동차 연결을 막았습니다.\n주소 표시줄 왼쪽 아이콘을 누르고 「로컬 네트워크 액세스」를 허용하세요.'
-            : `${ip}에 연결할 수 없습니다.\n자동차 전원과 와이파이, ESP32-CAM의 웹용 펌웨어를 확인하세요.\n주소가 다르면 설정에서 바꾸세요.`;
+          : await this.#blocked(ip);
       }
       if (!mine()) return;
       this.set('failed', problem);
@@ -227,12 +227,29 @@ class Link extends EventTarget {
     }
   }
 
-  // 카메라는 한 번에 한 곳에만 사진을 보내므로 탭 하나만 쓰게 한다
-  async #alone() {
+  // 연결하지 못한 까닭
+  async #blocked(ip) {
+    const state = await permission();
+    if (state === 'denied') return '브라우저가 자동차 연결을 막았습니다.\n주소 표시줄 왼쪽 아이콘을 누르고 「로컬 네트워크 액세스」를 허용하세요.';
+    if (!state && location.protocol === 'https:') return `${ip}에 연결할 수 없습니다.\n이 브라우저 판은 자동차(로컬 네트워크) 연결을 지원하지 않을 수 있습니다.\n브라우저를 최신으로 업데이트하세요.`;
+    return `${ip}에 연결할 수 없습니다.\n자동차 전원과 와이파이, ESP32-CAM의 웹용 펌웨어를 확인하세요.\n주소가 다르면 설정에서 바꾸세요.`;
+  }
+
+  // 카메라는 한 번에 한 곳에만 사진을 보내므로 탭 하나만 쓰게 한다.
+  // 이 탭의 요청은 차례로: 멈춘 직후 다시 실행해도 앞 요청·앞 잠금과 겹치지 않게
+  #alone() {
+    const job = this.#asking.then(() => this.#lock());
+    this.#asking = job.catch(() => {});
+    return job;
+  }
+
+  async #lock() {
     if (!navigator.locks || this.#release) return true;
-    for (let i = 0; i < 4; i++) { // 방금 멈춘 실습이 놓아줄 때까지 잠깐 기다림
+    await Promise.race([this.#held, wait(2000)]); // 이 탭이 방금 놓은 잠금이 다 풀릴 때까지
+    if (this.#release) return true;
+    for (let i = 0; i < 4; i++) { // 다른 탭이 놓아줄 때까지 잠깐 기다림
       const got = await new Promise((done) => {
-        navigator.locks.request('ai_driving_car', { ifAvailable: true }, (lock) => {
+        this.#held = navigator.locks.request('ai_driving_car', { ifAvailable: true }, (lock) => {
           if (!lock) return done(false);
           return new Promise((release) => { this.#release = release; done(true); });
         }).catch(() => done(true));

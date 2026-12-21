@@ -1,6 +1,6 @@
 // 설정 항목과 값. 이름·범위·설명은 exe의 practice_ui.py(SCHEMA)와 같다.
 const number = (label, value, low, high, step = 1, more = {}) => ({ kind: 'number', label, value, low, high, step, unit: '', tip: '', digits: 0, ...more });
-const check = (label, value, tip = '') => ({ kind: 'check', label, value, tip });
+const check = (label, value, tip = '', more = {}) => ({ kind: 'check', label, value, tip, ...more });
 const choice = (label, value, options, tip = '') => ({ kind: 'choice', label, value, options, tip });
 
 const DEVICE = choice('계산 장치', 'auto', [['auto', '자동'], ['webgpu', '그래픽(WebGPU)'], ['webgl', '그래픽(WebGL)'], ['cpu', 'CPU']],
@@ -21,6 +21,7 @@ const STICK = {
   stick_turn: choice('회전', '0', [['0', '없음'], ['90', '왼쪽 90°'], ['180', '180°'], ['270', '오른쪽 90°']], '앞으로 밀 때 옆으로 가면 바꾸세요.'),
 };
 const slider = { slider: true };
+const LEARN_STOP = check('정지도 배우기', false, '[정지]로 모은 사진도 학습합니다. 서 있는 동안 화면이 그대로라 표시 앞에서는 계속 서 있고, 사람이 비키면 다시 출발합니다. 학습을 시작할 때 적용됩니다.', { start: true }); // start: 실행할 때만 읽으므로 실행 중에는 회색
 
 export const GROUPS = {
   car: ['자동차 연결', {
@@ -39,8 +40,8 @@ export const GROUPS = {
     min_confidence: number('최소 확신', 0, 0, 95, 5, { unit: '%', zero: '끔', tip: '확신이 이보다 낮으면 자동차를 세웁니다.', ...slider }),
   }],
   manual: ['조이스틱', {
-    min_speed: number('최저 속도', 250, 0, 1023, 10, { tip: '조이스틱을 살짝 밀었을 때의 모터 세기입니다.', ...slider }),
-    max_speed: number('최고 속도', 1023, 0, 1023, 10, { tip: '조이스틱을 끝까지 밀었을 때의 모터 세기입니다.', ...slider }),
+    min_speed: number('최저 속도', 250, 0, 767, 10, { tip: '조이스틱을 살짝 밀었을 때의 모터 세기입니다. 0이면 살짝 밀 때는 서 있습니다.', ...slider }),
+    max_speed: number('최고 속도', 767, 0, 767, 10, { tip: '조이스틱을 끝까지 밀었을 때의 모터 세기입니다. 자동차는 767일 때 가장 빠릅니다.', ...slider }),
     ...STICK,
   }],
   range: ['조이스틱', {
@@ -56,11 +57,12 @@ export const GROUPS = {
   collect: ['사진 저장', {
     save_every: number('저장 간격', 1, 1, 10, 1, { unit: '장마다', tip: '1이면 모든 사진을 저장합니다. 비슷한 사진이 많으면 늘리세요.' }),
   }],
-  train_cnn: ['학습', train('cnn', 20, 0.0003, 90, 10)],
+  train_cnn: ['학습', { ...train('cnn', 20, 0.0003, 90, 10), learn_stop: LEARN_STOP }],
   train_speed: ['학습', {
     ...train('speed', 40, 0.001, 90, 10),
     speed_target: number('목표 차이', 0, 0, 30, 1, { unit: '%', zero: '끔', tip: '조이스틱 값과의 차이가 여기까지 줄면 학습을 끝냅니다.' }),
     speed_mirror: check('좌우로 뒤집은 사진도 학습', true, '좌우를 뒤집은 사진을 더해 두 배로 학습합니다. 다음 에폭부터 적용됩니다.'),
+    learn_stop: LEARN_STOP,
   }],
   screen: ['화면 표시', {
     theme: choice('테마', 'system', [['system', '시스템 설정'], ['light', '밝게'], ['dark', '어둡게']]),

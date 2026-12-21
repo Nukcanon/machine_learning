@@ -4,6 +4,7 @@ import { DIRECTIONS, total } from './store.js';
 import { link } from './car.js';
 import { runner } from './runner.js';
 import { drawMap } from './virtual_car.js';
+import { matchMask } from './library.js';
 import { h, s, icon, button, link as linkButton, equal, row, css, toast, VideoView, ResultBars, Joystick, LineChart, duration } from './ui.js';
 
 const KEYS = { KeyW: 0, ArrowUp: 0, KeyD: 1, ArrowRight: 1, KeyA: 2, ArrowLeft: 2, Space: 3, KeyS: 4, ArrowDown: 4 };
@@ -89,9 +90,18 @@ export class ControlScreen extends CarScreen {
     this.saveError = '';
     this.folder = null;
     this.held = []; // 누르고 있는 단추(나중에 누른 것이 우선)
+    this.halting = false; // 조이스틱 화면의 [정지]를 누르고 있음
     if (work.joystick) {
       this.stick = new Joystick((x, y) => this.push(x, y));
-      this.node.append(h('div.card.controls.joy', {}, this.stick.node));
+      const joy = h('div.card.controls.joy', {}, this.stick.node);
+      if (work.collect) { // 누르고 있는 동안 세우고 정지 사진을 모은다
+        this.stopPad = h('button.pad.halt', { type: 'button', tabIndex: -1, title: '누르고 있는 동안 자동차를 세우고 정지 사진을 모읍니다. 스페이스 바로도 됩니다.' }, icon('square'), '정지');
+        this.stopPad.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); this.stopPad.setPointerCapture(e.pointerId); this.hold(true); });
+        for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) this.stopPad.addEventListener(end, () => this.hold(false));
+        this.stopPad.addEventListener('contextmenu', (e) => e.preventDefault());
+        joy.append(this.stopPad);
+      }
+      this.node.append(joy);
     } else {
       const shapes = [['forward', '앞'], ['turn', '오른쪽'], ['left', '왼쪽'], ['square', '정지'], ['back', '뒤']];
       this.pads = [0, 2, 3, 1, 4].map((way) => {
@@ -112,9 +122,18 @@ export class ControlScreen extends CarScreen {
   start() { return { saving: this.saving }; }
 
   pressKey(code, down, repeat) {
+    if (this.stopPad && code === 'Space') { if (!repeat) this.hold(down); return true; }
     if (this.stick || !(code in KEYS)) return false;
     if (!repeat) this.press(KEYS[code], down);
     return true;
+  }
+
+  hold(down) { // 조이스틱 화면의 [정지]
+    if (!this.stopPad || this.halting === down) return;
+    this.halting = down;
+    this.stopPad.classList.toggle('down', down);
+    runner.input({ stop: down });
+    if (down) link.halt();
   }
 
   press(way, down) {
@@ -139,6 +158,7 @@ export class ControlScreen extends CarScreen {
 
   letGo() {
     this.stick?.release();
+    this.hold(false);
     if (this.held.length) { this.held = [this.held[0]]; this.press(this.held[0], false); }
   }
 
@@ -165,7 +185,13 @@ export class ControlScreen extends CarScreen {
     const use = (folder) => { this.folder = folder; runner.useFolder(folder?.name ?? null); this.changed(); this.showInfo(); };
     body.prepend(h('div.full.stack', {}, h('label.check', {}, box, '주행 중 사진 저장'), counts, place, equal(
       button('새 폴더', () => { use(null); toast('다음 사진부터 새 폴더에 저장합니다.'); }),
-      button('이어서 모으기', async () => { this.letGo(); const folder = await pick(this.work.collect); if (folder) use(folder); }, '', '전에 모은 폴더에 이어서 저장합니다.'))));
+      button('이어서 모으기', async () => {
+        this.letGo();
+        const folder = await pick(this.work.collect);
+        if (!folder) return;
+        use(folder);
+        await matchMask(folder.mask, '이 폴더의 사진'); // 같은 폴더의 사진은 같은 화면 설정으로
+      }, '', '전에 모은 폴더에 이어서 저장합니다.'))));
     this.changed = () => {
       box.checked = this.saving;
       const c = this.folder?.counts ?? [0, 0, 0, 0, 0];
@@ -218,8 +244,8 @@ export class DriveScreen extends CarScreen {
 
   handle(data) {
     if (data.type === 'result') { this.ms = this.ms ? this.ms * 0.9 + data.ms * 0.1 : data.ms; this.bars.set(data.values); }
-    else if (data.type === 'model') this.model = data.name;
-    else if (['done', 'error', 'stopped', 'begin'].includes(data.type)) { this.drive(false); this.model = ''; this.bars.set(null); }
+    else if (data.type === 'model') { this.model = data.name; this.bars.learned(data.ways); }
+    else if (['done', 'error', 'stopped', 'begin'].includes(data.type)) { this.drive(false); this.model = ''; this.bars.learned(null); }
     super.handle(data);
   }
 
@@ -260,7 +286,12 @@ export function carPanel(body, setters) {
     requestAnimationFrame(draw);
     if (map.hidden || !map.offsetParent || performance.now() - (draw.at ?? 0) < 60) return;
     draw.at = performance.now();
-    drawMap(map, link.virtual, { soft: '#7B8783', accent: '#0E7A5F' });
+    const theme = document.documentElement.dataset.theme;
+    if (draw.theme !== theme) { // 테마가 바뀔 때만 색을 다시 읽는다
+      draw.theme = theme;
+      draw.colors = { floor: css('--track'), paper: css('--panel'), line: css('--ink'), soft: css('--soft'), accent: css('--accent') };
+    }
+    drawMap(map, link.virtual, draw.colors);
   };
   setTimeout(draw);
 }
@@ -369,10 +400,11 @@ export class TrainScreen {
       const gap = ['steer', 'speed'].map((key, i) => all.reduce((sum, p, n) => sum + Math.abs(answers[n][i] - p[key]), 0) / all.length);
       head = h('section.card.stack', {}, h('b', {}, `시험 사진 ${all.length}장에서 조이스틱 값과의 평균 차이`), h('div.row.wrap', { style: 'gap: 2rem' },
         ['꺾는 정도', '속도'].map((name, i) => h('span', {}, `${name} `, h('span.title', {}, `${(gap[i] * 100).toFixed(1)}%`)))), h('p.soft', {}, '화살표의 초록은 조이스틱 값, 빨강은 모델의 답입니다.'));
+      const colors = [css('--accent'), css('--stop')]; // 초록, 빨강
       cards = samples.map((p) => {
         const [canvas, paper] = paint(p), { width: w, height: hh } = p;
         paper.lineWidth = w / 50;
-        for (const [color, [steer, speed]] of [['#2FD15A', [p.steer, p.speed]], ['#F0453A', p.answer]]) {
+        for (const [color, [steer, speed]] of [[colors[0], [p.steer, p.speed]], [colors[1], p.answer]]) {
           paper.strokeStyle = color;
           paper.beginPath();
           paper.moveTo(w / 2, hh - 2);

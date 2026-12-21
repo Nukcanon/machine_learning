@@ -44,11 +44,11 @@
                     <h3>설치해서 사용하기</h3>
                     <p>수업의 모든 실습을 합니다.</p>
                     <dl><dt>필요한 것</dt><dd>Windows 10·11, 저장 공간 2 GB</dd><dt>학습 모델</dt><dd>CNN, MobileNetV2, EfficientNetB0, 티처블 머신</dd><dt>코드</dt><dd>파이썬</dd><dt>ESP32-CAM 펌웨어</dt><dd>PC용</dd></dl>
-                    <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.2/AI_Driving_Studio_Setup.exe">다운로드 <span aria-hidden="true">↓</span></a>
+                    <a class="down" href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.3/AI_Driving_Studio_Setup.exe">다운로드 <span aria-hidden="true">↓</span></a>
                 </div>
             </div>
             <p class="note">사용 방법을 바꿀 때는 스튜디오의 <b>[펌웨어 업로드]</b>에서 ESP32-CAM만 다시 올리세요.</p>
-            <p class="note">설치가 막힌 PC라면 <a href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.2/AI_Driving_Studio.zip">압축 파일</a>을 받아 풀고 <b>start.bat</b>을 실행하세요.</p>
+            <p class="note">설치가 막힌 PC라면 <a href="https://github.com/Nukcanon/machine_learning/releases/download/ai-driving-studio-v0.2.3/AI_Driving_Studio.zip">압축 파일</a>을 받아 풀고 <b>start.bat</b>을 실행하세요.</p>
         </section>
 
         <section class="ml-card">
@@ -64,7 +64,7 @@
             <h2>설치해서 시작하기</h2>
             <ol class="work-list">
                 <li><strong>설치 파일을 실행합니다</strong><p>관리자 권한은 필요 없습니다. 'Windows의 PC 보호' 창이 나오면 <b>추가 정보 → 실행</b>을 누릅니다.</p></li>
-                <li><strong>바탕 화면의 「AI 자율주행 스튜디오」를 엽니다</strong><p>시작 창에서 <b>[펌웨어 업로드]</b>를 눌러 ESP32와 ESP32-CAM에 펌웨어를 올리고, 자동차의 와이파이를 연결합니다. 보드가 보내는 메시지는 같은 창의 <b>[시리얼 모니터]</b>에서 확인합니다.</p></li>
+                <li><strong>바탕 화면의 「AI 자율주행 스튜디오」를 엽니다</strong><p>시작 창에서 <b>[펌웨어 업로드]</b>를 눌러 ESP32와 ESP32-CAM에 펌웨어를 올리고, 자동차의 와이파이를 연결합니다. 보드가 보내는 메시지는 같은 창의 <b>[시리얼 모니터]</b>에서 확인합니다. 자동차가 없으면 실습 설정의 「자동차 연결」에서 <b>가상 자동차</b>를 고르세요.</p></li>
                 <li><strong>실습을 고르고 <b>[바로 실행]</b>을 누릅니다</strong><p>조종·학습 창이 나오고, 설정은 실행하는 동안에도 바꿀 수 있습니다. 코드를 먼저 보려면 <b>[코드 보기]</b>를 누르세요.</p></li>
             </ol>
         </section>
@@ -90,7 +90,7 @@
             <p>작은 흑백 CNN을 ESP32-CAM에 직접 넣으면 PC와 와이파이 없이 자동차가 스스로 판단해 달립니다.</p>
             <ol class="work-list">
                 <li><strong>3단계의 「단독 주행용 CNN 학습」을 실행합니다</strong><p>방향 학습용으로 모은 사진을 그대로 씁니다. 직진·왼쪽·오른쪽 사진을 고루 모아야 잘 달립니다.</p></li>
-                <li><strong>4단계의 「ESP32 단독 주행」을 실행합니다</strong><p>모델을 고르고 ESP32-CAM을 USB로 연결해 <b>[업로드]</b>를 누릅니다.</p></li>
+                <li><strong>4단계의 「ESP32 단독 주행」을 실행합니다</strong><p>모델을 고르고 ESP32-CAM을 USB로 연결한 뒤, 업로드 창의 <b>ESP32-CAM · 단독 주행용</b> 줄에서 <b>[업로드]</b>를 누릅니다.</p></li>
                 <li><strong>자동차를 트랙에 놓고 전원을 켭니다</strong><p>손으로 렌즈를 1초 넘게 가렸다 떼면 1초 뒤 출발하고, 달릴 때 다시 가리면 멈춥니다.</p></li>
             </ol>
             <p class="note">모델이 작아 급한 모서리에서 길을 벗어날 수 있습니다. 벗어난 자리의 사진을 더 모아 다시 학습하세요.</p>

@@ -1,9 +1,9 @@
 // 펌웨어 업로드: USB로 연결한 보드에 펌웨어를 올리고 와이파이를 설정한다. 시리얼 모니터
 import { settings } from './settings.js';
 import { LIBS, fetchLib } from './libs.js';
-import { getModel } from './store.js';
+import { getModel, modelInfo } from './store.js';
 import { pack } from './aidr.js';
-import { chooseModel } from './library.js';
+import { chooseModel, matchMask } from './library.js';
 import { md5 } from './md5.js';
 import { h, button, link, equal, row, openDialog, toast } from './ui.js';
 
@@ -17,6 +17,28 @@ const BOARDS = [
 const CHIPS = { 0x1A86: 'CH340', 0x10C4: 'CP210x', 0x0403: 'FTDI', 0x303A: 'ESP32' };
 const FILTERS = Object.keys(CHIPS).map((id) => ({ usbVendorId: Number(id) }));
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// 보드(ROM·펌웨어)가 시리얼로 보내는 글 가운데 이 창이 보고 판단하는 것. 펌웨어의 글을 바꾸면 여기만 바꾼다
+// 펌웨어 글은 수업 자료와 같은 영어 (설치판 board.py와 같은 목록)
+const WORDS = {
+  download: ['waiting for download'], // ROM: 올리기 모드
+  address: ['Server IP: '],           // PC용 펌웨어가 주소를 알림
+  web: ['http://'],                   // 웹용 펌웨어가 주소를 알림
+  input: ['Input Mode'],              // 와이파이 설정을 기다림
+  timeout: ['Timeout'],               // 와이파이 연결 실패
+  self: ['= ESP32 '],                 // 단독 주행용 펌웨어의 첫 줄
+  motor: ['RC Car'],                  // 모터 제어 보드 펌웨어의 첫 줄
+  connecting: ['[Connecting'],        // 공유기에 연결하는 중
+  hotspot: ['[Starting AP'],          // 보드가 직접 와이파이를 만드는 중
+  ssid: ['SSID'],                     // 와이파이 이름을 물음
+  password: ['Password'],             // 와이파이 암호를 물음
+  saved: ['Saved!'],                  // 설정을 저장함
+};
+const COMMANDS = { setup: 'setup\n', mode: '1' }; // 와이파이 설정 시작, 공유기에 연결하는 방식
+const ADDRESS = /(?:Server IP: |http:\/\/)(\d+\.\d+\.\d+\.\d+)(?=\s)/; // 주소 알림에서 주소 꺼내기 (줄 끝까지 받은 것만)
+const has = (text, key) => WORDS[key].some((w) => text.includes(w));
+const MOTOR_BOARD = '모터 제어 보드입니다. 와이파이는 ESP32-CAM을 USB로 연결하고 설정하세요.';
+const SELF_BOARD = '단독 주행용 펌웨어입니다. 와이파이를 쓰려면 웹용을 업로드하세요.';
 const chip = (port) => CHIPS[port.getInfo().usbVendorId] ?? 'USB';
 
 // esptool-js는 기다리다 시간이 지나면 다음에 온 대답을 버린다. 기다리던 읽기를 이어 쓰게 바꾼다
@@ -47,7 +69,10 @@ class Serial {
 
   async open() {
     try { await this.port.open({ baudRate: 115200, bufferSize: 16384 }); } catch { throw new Error('포트를 열 수 없습니다. 아두이노 같은 다른 프로그램의 시리얼 모니터를 닫거나 케이블을 다시 연결하세요.'); }
-    await this.lines(false, false);
+    try { await this.lines(false, false); } catch { // 열린 채 남지 않게 닫는다
+      await this.port.close().catch(() => {});
+      throw new Error('보드와 연결이 끊겼습니다. 케이블을 다시 연결하고 [보드 연결]을 누르세요.');
+    }
     this.reading = this.#read();
     return this;
   }
@@ -104,7 +129,12 @@ class Work {
     for (const end = performance.now() + seconds * 1000; performance.now() < end; await sleep(50)) {
       this.check();
       const word = words.find((w) => serial.text.includes(w));
-      if (word) { await sleep(250); const got = serial.text; serial.text = ''; return [word, got]; }
+      if (word) { // 찾은 글 뒤에 온 글은 다음 기다림에 넘긴다
+        await sleep(250);
+        const got = serial.text;
+        serial.text = got.slice(got.indexOf(word) + word.length);
+        return [word, got];
+      }
       if (serial.ended) throw new Error('보드와 연결이 끊겼습니다. 케이블을 확인하세요.');
     }
     const got = serial.text;
@@ -121,7 +151,8 @@ class Work {
     this.tell('펌웨어를 불러오는 중');
     const reply = await fetch(new URL(board.file, FIRMWARE), { signal: AbortSignal.timeout(60000) }).catch(() => null);
     if (!reply?.ok) throw new Error('펌웨어 파일을 받지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.');
-    const data = new Uint8Array(await reply.arrayBuffer());
+    let data;
+    try { data = new Uint8Array(await reply.arrayBuffer()); } catch { throw new Error('펌웨어 파일을 받는 중 연결이 끊겼습니다. 인터넷 연결을 확인하고 다시 시도하세요.'); }
     if (data[0x1000] !== 0xE9 || data.length < 0x20000) throw new Error('펌웨어 파일이 올바르지 않습니다. 페이지를 새로 고치고 다시 시도하세요.');
     // 저장된 와이파이와 속도 설정(0x9000~0xE000)은 건드리지 않는다
     const parts = [[0x1000, data.subarray(0x1000, 0x9000)], [0xE000, data.subarray(0xE000)]];
@@ -149,7 +180,7 @@ class Work {
         await sleep(hold);
         await serial.lines(false, false);
         await sleep(250);
-        if (serial.text.includes('waiting for download')) return true;
+        if (has(serial.text, 'download')) return true;
       }
       return false;
     });
@@ -160,7 +191,7 @@ class Work {
     const loader = new ESPLoader({ transport, baudrate: 460800, romBaudrate: 115200, terminal: quiet });
     const all = parts.reduce((sum, [, d]) => sum + d.length, 0);
     let started = false;
-    if (ready) transport.buffer = new TextEncoder().encode('boot:0x3 waiting for download'); // 이미 올리기 모드라 시작 글을 기다리지 않는다
+    if (ready) transport.buffer = new TextEncoder().encode(`boot:0x3 ${WORDS.download[0]}`); // 이미 올리기 모드라 시작 글을 기다리지 않는다
     try {
       try { await this.limit(loader.main(ready ? 'no_reset' : 'default_reset'), 40000); } catch (error) { if (error instanceof Stopped) throw error; return false; }
       if (!/^ESP32(?!-[A-Z]?\d)/.test(loader.chip.CHIP_NAME)) throw new Error(`ESP32 보드가 아닙니다. (${loader.chip.CHIP_NAME}) 보드를 확인하세요.`);
@@ -200,12 +231,18 @@ class Work {
   // 와이파이 -------------------------------------------------
   async address(serial, seconds) {
     this.tell('와이파이에 연결하는 중');
-    const [word, got] = await this.wait(serial, ['Server IP: ', 'http://', 'Input Mode', 'Timeout', '= ESP32 '], seconds);
-    const found = /(?:Server IP: |http:\/\/)(\d+\.\d+\.\d+\.\d+)/.exec(got);
-    if (found) return { address: found[1], web: got.includes('http://') };
-    if (word === '= ESP32 ') throw new Error('단독 주행용 펌웨어입니다. 와이파이를 쓰려면 웹용을 업로드하세요.');
-    if (word === 'Input Mode') throw new Error('저장된 와이파이가 없습니다. 이름과 암호를 입력하고 [저장 후 연결]을 누르세요.');
-    if (word === 'Timeout' || got.includes('[Connecting')) throw new Error('와이파이에 연결할 수 없습니다. 이름과 암호, 2.4 GHz 설정을 확인하세요.');
+    let [word, got] = await this.wait(serial, [...WORDS.address, ...WORDS.web, ...WORDS.input, ...WORDS.timeout, ...WORDS.self, ...WORDS.motor], seconds);
+    const addressing = WORDS.address.includes(word) || WORDS.web.includes(word);
+    const head = got.slice(0, got.indexOf(word) + word.length); // 뒤의 글은 serial.text에 넘겨져 있다
+    for (const end = performance.now() + 1000; addressing && !ADDRESS.test(got) && performance.now() < end; await sleep(50)) {
+      got = head + serial.text; // 주소 줄이 끝까지 오기를 잠깐 더 기다린다
+    }
+    const found = ADDRESS.exec(got);
+    if (found) return { address: found[1], web: has(got, 'web') };
+    if (WORDS.motor.includes(word)) throw new Error(MOTOR_BOARD);
+    if (WORDS.self.includes(word)) throw new Error(SELF_BOARD);
+    if (WORDS.input.includes(word)) throw new Error('저장된 와이파이가 없습니다. 이름과 암호를 입력하고 [저장 후 연결]을 누르세요.');
+    if (WORDS.timeout.includes(word) || has(got, 'connecting')) throw new Error('와이파이에 연결할 수 없습니다. 이름과 암호, 2.4 GHz 설정을 확인하세요.');
     throw new Error('ESP32-CAM이 응답하지 않습니다. 보드와 펌웨어를 확인하세요.');
   }
 
@@ -215,17 +252,19 @@ class Work {
     return this.use(async (serial) => {
       this.tell('ESP32-CAM을 재시작하는 중');
       await serial.restart();
-      let [word] = await this.wait(serial, ['Input Mode', '[Connecting', '[Starting AP'], 10);
+      let [word] = await this.wait(serial, [...WORDS.input, ...WORDS.connecting, ...WORDS.hotspot, ...WORDS.self, ...WORDS.motor], 10);
       if (!word) throw new Error('ESP32-CAM이 응답하지 않습니다. 보드와 펌웨어를 확인하세요.');
-      for (let i = 0; word !== 'Input Mode'; i++) {
+      if (WORDS.motor.includes(word)) throw new Error(MOTOR_BOARD);
+      if (WORDS.self.includes(word)) throw new Error(SELF_BOARD);
+      for (let i = 0; !WORDS.input.includes(word); i++) {
         if (i === 8) throw new Error('와이파이를 설정할 수 없습니다. 케이블을 다시 연결하고 시도하세요.');
-        await serial.write('setup\n');
-        [word] = await this.wait(serial, ['Input Mode'], 3);
+        await serial.write(COMMANDS.setup);
+        [word] = await this.wait(serial, WORDS.input, 3);
       }
       this.tell('와이파이 설정을 저장하는 중');
-      for (const [answer, next] of [['1', 'SSID'], [name, 'Password'], [password, 'Saved!']]) {
+      for (const [answer, next] of [[COMMANDS.mode, WORDS.ssid], [name, WORDS.password], [password, WORDS.saved]]) {
         await serial.write(`${answer}\n`);
-        if (!(await this.wait(serial, [next], 8))[0]) throw new Error('와이파이를 저장할 수 없습니다. 다시 시도하세요.');
+        if (!(await this.wait(serial, next, 8))[0]) throw new Error('와이파이를 저장할 수 없습니다. 다시 시도하세요.');
       }
       return this.address(serial, 25);
     });
@@ -236,6 +275,7 @@ class Work {
 // 업로드 창. model을 주면 단독 주행용으로 바로 올릴 수 있다
 // ---------------------------------------------------------
 let chosen = null; // 마지막으로 고른 포트
+const okPassword = (text) => !text.length || text.length >= 8; // 암호가 없는 와이파이는 비워 둔다
 
 export function boardWindow(model = '') {
   if (!navigator.serial) {
@@ -304,7 +344,7 @@ export function boardWindow(model = '') {
     add.disabled = Boolean(work);
     add.className = `button ${ports.length ? '' : 'main'}`;
     for (const b of [...uploads, watch, ask]) b.disabled = !ready;
-    const filled = wifi.value.trim() && password.value.length >= 8;
+    const filled = wifi.value.trim() && okPassword(password.value);
     save.disabled = !ready;
     save.className = `button ${filled && ready ? 'main' : ''}`;
     stop.disabled = !work;
@@ -331,17 +371,18 @@ export function boardWindow(model = '') {
   const upload = async (board) => {
     const name = board.key === 'self' ? model || await chooseModel('ESP32') : '';
     if (board.key === 'self' && !name) return;
+    if (name) await matchMask((await modelInfo(name).catch(() => null))?.info?.mask, '학습한 사진');
     uploads[BOARDS.indexOf(board)].textContent = '업로드 중';
     await start('flash', [board, name], () => { uploaded = true; return `${board.name} 업로드 완료.${board.after}`; });
     uploads[BOARDS.indexOf(board)].textContent = '업로드';
   };
   const connect = () => {
     const name = wifi.value.trim();
-    if (!name || password.value.length < 8) { say('와이파이 이름과 8자 이상의 암호를 입력하세요.', 'warn'); (name ? password : wifi).focus(); return; }
+    if (!name || !okPassword(password.value)) { say(name ? '암호는 8자 이상이어야 합니다. 암호가 없는 와이파이면 비워 두세요.' : '와이파이 이름을 입력하세요.', 'warn'); (name ? password : wifi).focus(); return; }
     start('saveWifi', [name, password.value], connected);
   };
   const connected = ({ address, web }) => {
-    settings.update({ ip: address, car_type: 'real' });
+    if (web) settings.update({ ip: address, car_type: 'real' }); // PC용 펌웨어의 주소는 이 페이지에서 쓰지 못한다
     return web ? `연결 완료. 카메라 주소: ${address} (자동 입력)` : `카메라 주소: ${address}. PC용 펌웨어입니다. 이 페이지에서 쓰려면 웹용을 업로드하세요.`;
   };
 
@@ -352,7 +393,7 @@ export function boardWindow(model = '') {
     body.append(
       h('section.card.stack', {}, step(1, '보드 선택', dot, found), h('div.row.wrap', {}, select, equal(add, watch)), hint),
       h('section.card.stack', {}, step(2, '펌웨어 업로드'), BOARDS.map((b, i) => h('div.board-line', {}, h('div.grow', {}, h('b', {}, b.name), h('div.soft', {}, b.text)), uploads[i])), h('p.soft', {}, '저장된 와이파이와 속도 설정은 유지됩니다.')),
-      h('section.card.stack', {}, step(3, '와이파이 연결', h('span.soft', {}, 'ESP32-CAM만 해당')), h('p.soft', {}, 'PC와 같은 2.4 GHz 와이파이를 입력하세요. 모바일 핫스팟도 2.4 GHz로 설정하세요.'),
+      h('section.card.stack', {}, step(3, '와이파이 연결', h('span.soft', {}, 'ESP32-CAM만 해당')), h('p.soft', {}, 'PC와 같은 2.4 GHz 와이파이를 입력하세요. 모바일 핫스팟도 2.4 GHz로 설정하세요. 암호가 없는 와이파이면 암호 칸을 비워 두세요.'),
         row(h('div.field.grow', {}, wifi), h('div.field.grow', {}, password), reveal), equal(save, ask)),
       monitorCard);
     footer.append(h('div.stack.grow', {}, bar, row(state, equal(stop, button('닫기', () => { if (!work) close(uploaded); else say('작업 중에는 닫을 수 없습니다. [취소]를 먼저 누르세요.', 'warn'); })))));

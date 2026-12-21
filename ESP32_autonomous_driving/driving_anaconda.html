@@ -44,9 +44,33 @@
                     python -m ipykernel install --user --name=<span style="color: #ffcc00; font-weight: bold;">drive_env</span><br><br>
                     
                     <span style="color: #999;"># 3. 필요 라이브러리 설치 (Tensorflow 버전 필수 준수)</span><br>
-                    pip install tensorflow==2.10.0 PyQt5 numpy pandas tqdm Pillow opencv-python matplotlib scikit-learn
+                    pip install tensorflow==2.10.0 PyQt5 numpy pandas tqdm Pillow opencv-python matplotlib
                 </div>
-            <p class="note"><b>drive_env</b>는 가상환경 이름입니다. 다른 이름을 쓰려면 위 명령어의 drive_env를 모두 바꿔 주세요.</p>
+            <p class="note"><b>drive_env</b>는 가상환경 이름입니다. 받은 코드를 열면 커널을 <b>drive_env</b>로 골라 실행합니다. 다른 이름을 쓰려면 위 명령어의 drive_env를 모두 바꿔 주세요.</p>
+        </section>
+
+        <section class="ml-card">
+            <h2>자동차 없이 해 보기</h2>
+            <p>자동차가 없어도 화면 속 트랙을 달리는 <b>가상 자동차</b>로 실습할 수 있습니다. 진짜 자동차와 같은 방식으로 영상과 명령을 주고받으므로 코드에서 주소만 바꾸면 됩니다.</p>
+            <ol class="work-list">
+                <li>
+                    <strong>가상 자동차를 받아 코드와 같은 폴더에 풉니다</strong>
+                    <p>압축을 풀면 <code>virtual_car.py</code>, <code>virtual_car.dll</code>, <code>donkey.npz</code> 세 파일이 나옵니다.</p>
+                    <div class="files"><a class="file" href="https://nukcanon.github.io/machine_learning/ESP32_autonomous_driving/virtual_car.zip" download>가상 자동차 (zip)</a></div>
+                </li>
+                <li>
+                    <strong>Anaconda Prompt에서 가상 자동차를 켭니다</strong>
+                    <p>아래 명령어를 차례로 입력합니다. 위에서 본 코스 창이 뜨면 켜진 것입니다.</p>
+                    <div style="background: #333; color: #f1f1f1; padding: 15px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 0.85em; overflow-x: auto;">
+                        conda activate <span style="color: #ffcc00; font-weight: bold;">drive_env</span><br>
+                        cd <span style="color: #999;">코드를 둔 폴더</span><br>
+                        python virtual_car.py
+                    </div>
+                </li>
+                <li><strong>코드의 주소를 127.0.0.1로 바꿔 실행합니다</strong><p>코드 위쪽의 <code>HOST_CAM = '192.168.0.60'</code>을 <code>HOST_CAM = '127.0.0.1'</code>로 바꿉니다. 나머지는 진짜 자동차와 똑같이 실습합니다. 자율주행 코드가 쓰는 속도(진짜 자동차에서 시리얼 모니터로 정하는 값)는 코스 창 아래 칸에서 바꿉니다. 처음 값은 420입니다.</p></li>
+                <li><strong>다 쓰면 코스 창을 닫습니다</strong><p>길을 벗어나면 코스 창의 <b>[출발 위치로]</b>(키보드 R)를 누릅니다. 창을 닫거나 <b>[끄기]</b>를 누르면 가상 자동차가 꺼집니다.</p></li>
+            </ol>
+            <p class="note">「80번 포트를 다른 프로그램이 쓰고 있다」는 창이 나오면 그 프로그램을 끄고 다시 실행하세요. 코스와 카메라, 바퀴 움직임은 스튜디오와 웹 버전의 가상 자동차와 같습니다.</p>
         </section>
 
         <section class="ml-card">
@@ -68,10 +92,11 @@
         <section class="ml-card">
             <h2>3. 학습 방식 고르기</h2>
             <p>모은 사진으로 아래 네 가지 중 하나를 골라 합니다. 위에서부터 쉬운 순서입니다. CNN·MobileNetV2·EfficientNetB0은 사진이 적은 방향의 비중을 높여 학습하고, 학습에 쓰지 않은 사진으로 방향마다 정확도를 알려 줍니다.</p>
+            <p>자율주행 코드는 코드와 같은 폴더의 <code>model_CNN.h5</code>(MobileNetV2는 <code>model_MN.h5</code>, EfficientNetB0은 <code>weights_EN.h5</code>)를 씁니다. 이 파일이 없으면 모델을 고르는 창이 나오니, 학습해 만든 <code>날짜</code>가 붙은 파일을 고르세요.</p>
             <p class="note" style="margin:-4px 0 14px">2026년 12월 21일 전에 받은 코드는 새로 받으세요. 새 코드는 새 펌웨어와 함께 씁니다. 전에 학습한 모델은 그대로 쓸 수 있습니다.</p>
 
             <h3>티처블 머신</h3>
-            <p>구글 <a href="https://teachablemachine.withgoogle.com/train/image">티처블 머신</a>에서 사진을 학습하고 <code>keras_model.h5</code>를 받아서 씁니다.</p>
+            <p>구글 <a href="https://teachablemachine.withgoogle.com/train/image">티처블 머신</a>에서 사진을 학습하고 <code>keras_model.h5</code>를 받아 코드와 같은 폴더에 넣습니다. 종류(클래스)는 <b>forward, right, left, stop</b> 순서로 만드세요. 자동차는 이 순서대로 전진·오른쪽·왼쪽·정지로 움직입니다.</p>
             <ol class="work-list">
                 <li>
                     <strong>모델 확인</strong>
