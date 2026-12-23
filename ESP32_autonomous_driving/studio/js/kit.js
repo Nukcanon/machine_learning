@@ -14,14 +14,17 @@ const ask = (what, data = {}) => new Promise((done, fail) => { waiting.set(++ask
 
 class Stop extends Error { name = 'Stop'; } // 고르기를 취소하면 오류 없이 끝낸다
 
+// 목표 정확도 「끔」(0): 학습 코드는 정확도가 이 값에 닿으면 멈추므로, 예전 판의 코드도 닿지 않는 값을 준다
+const given = (values) => (values.cnn_target === 0 ? { ...values, cnn_target: Infinity } : values);
+
 export function setup(values, input) {
-  Object.assign(cfg, values);
+  Object.assign(cfg, given(values));
   Object.assign(controls, input.controls);
   folder = input.folder;
 }
 
 export function receive(data) {
-  if (data.type === 'cfg') Object.assign(cfg, data.values);
+  if (data.type === 'cfg') Object.assign(cfg, given(data.values));
   else if (data.type === 'input') Object.assign(controls, data.values);
   else if (data.type === 'folder') folder = data.name;
   else if (data.type === 'reply') {

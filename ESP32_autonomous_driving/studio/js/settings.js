@@ -57,7 +57,11 @@ export const GROUPS = {
   collect: ['사진 저장', {
     save_every: number('저장 간격', 1, 1, 10, 1, { unit: '장마다', tip: '1이면 모든 사진을 저장합니다. 비슷한 사진이 많으면 늘리세요.' }),
   }],
-  train_cnn: ['학습', { ...train('cnn', 20, 0.0003, 90, 10), learn_stop: LEARN_STOP }],
+  train_cnn: ['학습', {
+    ...train('cnn', 20, 0.0003, 90, 10),
+    cnn_target: number('목표 정확도', 0, 0, 100, 1, { unit: '%', zero: '끔', tip: '검증 정확도가 목표에 도달하면 학습을 끝냅니다.' }),
+    learn_stop: LEARN_STOP,
+  }],
   train_speed: ['학습', {
     ...train('speed', 40, 0.001, 90, 10),
     speed_target: number('목표 차이', 0, 0, 30, 1, { unit: '%', zero: '끔', tip: '조이스틱 값과의 차이가 여기까지 줄면 학습을 끝냅니다.' }),
@@ -76,6 +80,7 @@ export const GROUPS = {
 
 export const SCHEMA = Object.assign({}, ...Object.values(GROUPS).map(([, items]) => items), {
   folded: { kind: 'text', label: '접어 둔 설정 묶음', value: 'screen,editor', empty: true },
+  target_off: check('목표 정확도를 끔으로 바꿈', true), // 설정과 함께 저장되는 표시
 });
 export const MASK_KEYS = ['top', 'bottom', 'left', 'right', 'flip_h', 'flip_v'];
 
@@ -104,6 +109,7 @@ class Settings extends EventTarget {
   read(text) {
     try {
       const saved = JSON.parse(text) ?? {};
+      if (!('target_off' in saved) && saved.cnn_target === 90) saved.cnn_target = 0; // 0.2.6까지의 처음 값 90을 끔으로
       for (const key in SCHEMA) if (key in saved) this.values[key] = clean(key, saved[key]);
       return true;
     } catch { return false; }
